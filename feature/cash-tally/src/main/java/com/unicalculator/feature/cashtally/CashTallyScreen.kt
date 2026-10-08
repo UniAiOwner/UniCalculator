@@ -152,14 +152,16 @@ fun CashTallyScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
                     text = "Cash Tally",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
                     color = colors.textPrimary,
-                    letterSpacing = 0.5.sp
+                    letterSpacing = 0.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -177,7 +179,9 @@ fun CashTallyScreen(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         fontFamily = FontFamily.Monospace,
-                        color = colors.textSecondary
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -536,7 +540,7 @@ private fun DenominationRow(
         // 1. Currency Tag Pill (Left)
         Box(
             modifier = Modifier
-                .width(60.dp)
+                .width(56.dp)
                 .height(36.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(badgeBg),
@@ -544,10 +548,12 @@ private fun DenominationRow(
         ) {
             Text(
                 text = "₹${item.faceValue}",
-                fontSize = 13.sp,
+                fontSize = if (item.faceValue >= 1000) 12.sp else 13.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
-                color = badgeText
+                color = badgeText,
+                maxLines = 1,
+                softWrap = false
             )
         }
 
@@ -647,25 +653,28 @@ private fun DenominationRow(
 
         // 5. Subtotal & Note Count Display (Right)
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f, fill = true),
             horizontalAlignment = Alignment.End
         ) {
+            val subtotalFormatted = IndianVedicFormatter.formatCurrency(item.subtotal, includeSymbol = true, decimalPrecision = 0)
             Text(
-                text = IndianVedicFormatter.formatCurrency(item.subtotal, includeSymbol = true, decimalPrecision = 0),
-                fontSize = 13.5.sp,
+                text = subtotalFormatted,
+                fontSize = if (subtotalFormatted.length > 9) 12.sp else 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
                 color = if (item.count > 0) colors.textPrimary else colors.textSecondary.copy(alpha = 0.5f),
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "${item.count} Pcs",
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
                 fontFamily = FontFamily.Monospace,
                 color = colors.textSecondary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 

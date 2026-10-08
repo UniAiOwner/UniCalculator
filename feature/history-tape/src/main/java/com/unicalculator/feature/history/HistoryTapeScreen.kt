@@ -47,6 +47,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unicalculator.core.database.LocalCalculationHistoryRepository
@@ -115,13 +116,15 @@ fun HistoryTapeScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f, fill = false)) {
                 Text(
                     text = "Calculation History",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    color = colors.textPrimary
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = when (selectedFilter) {
@@ -132,7 +135,9 @@ fun HistoryTapeScreen(
                         HistoryFilter.ALL -> "Master Audit Ledger"
                     },
                     fontSize = 12.sp,
-                    color = colors.textSecondary
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -269,15 +274,21 @@ fun HistoryTapeScreen(
                             modifier = Modifier.size(40.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
+                        val emptyTitle = if (selectedFilter == HistoryFilter.ALL) "No Calculation History Yet" else "No ${selectedFilter.title} History Yet"
+                        val emptyDesc = if (selectedFilter == HistoryFilter.ALL) {
+                            "Calculations performed in any mode will be recorded here automatically."
+                        } else {
+                            "Calculations performed in ${selectedFilter.title} will be recorded here automatically."
+                        }
                         Text(
-                            text = "No ${selectedFilter.title} History Yet",
+                            text = emptyTitle,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Calculations performed in ${selectedFilter.title} will be recorded here automatically.",
+                            text = emptyDesc,
                             fontSize = 12.sp,
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
