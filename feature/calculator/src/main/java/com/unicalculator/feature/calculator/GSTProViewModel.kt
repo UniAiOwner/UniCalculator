@@ -117,7 +117,7 @@ class GSTProViewModel(
                 displayAmount = "₹ 0.00",
                 taxBreakdown = null,
                 inWordsText = "Zero Rupees Only",
-                inWordsHindiText = "शून्य रुपये मात्र",
+                inWordsHindiText = "",
                 isResultEnlarged = false
             )
         }

@@ -98,7 +98,7 @@ fun NeumorphicLCDWell(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 180.dp, max = 225.dp)
+            .heightIn(min = 140.dp)
             .neumorphic(
                 shape = NeumorphicShape.CONCAVE,
                 cornerRadius = cornerRadius,

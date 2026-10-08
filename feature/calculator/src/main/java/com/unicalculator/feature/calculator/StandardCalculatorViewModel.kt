@@ -178,7 +178,18 @@ class StandardCalculatorViewModel(
     }
 
     fun onOperator(op: String) {
-        if (currentRawInput.isEmpty()) return
+        if (currentRawInput.isEmpty()) {
+            val formattedOp = " $op "
+            currentRawInput.append("0").append(formattedOp)
+            currentCursorPos = currentRawInput.length
+            _uiState.update {
+                it.copy(
+                    expression = currentRawInput.toString(),
+                    cursorPosition = currentCursorPos
+                )
+            }
+            return
+        }
         isJustCalculated = false
         val state = _uiState.value
         if (state.selectionStart != -1 && state.selectionEnd > state.selectionStart) {

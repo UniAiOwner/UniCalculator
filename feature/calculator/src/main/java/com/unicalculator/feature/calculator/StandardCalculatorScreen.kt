@@ -173,90 +173,102 @@ fun StandardCalculatorScreen(
             resultColor = colors.accentEmerald,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = false)
+                .weight(1f)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1.8f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 NeumorphicButton(
                     text = "C",
                     onClick = { tick(); viewModel.onClear() },
-                    modifier = Modifier.weight(1f).height(62.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = DeleteRed,
                     fontSize = 24
                 )
                 NeumorphicButton(
                     text = "⌫",
                     onClick = { click(); viewModel.onDelete() },
-                    modifier = Modifier.weight(1f).height(62.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 22
                 )
                 NeumorphicButton(
                     text = "%",
                     onClick = { tick(); viewModel.onPercentage() },
-                    modifier = Modifier.weight(1f).height(62.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 24
                 )
                 NeumorphicButton(
                     text = "÷",
                     onClick = { tick(); viewModel.onOperator("÷") },
-                    modifier = Modifier.weight(1f).height(62.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 26
                 )
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                NeumorphicButton("7", { click(); viewModel.onDigit("7") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("8", { click(); viewModel.onDigit("8") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("9", { click(); viewModel.onDigit("9") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("×", { tick(); viewModel.onOperator("×") }, Modifier.weight(1f).height(62.dp), textColor = OperatorOrange, fontSize = 26)
+                NeumorphicButton("7", { click(); viewModel.onDigit("7") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("8", { click(); viewModel.onDigit("8") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("9", { click(); viewModel.onDigit("9") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("×", { tick(); viewModel.onOperator("×") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = 26)
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                NeumorphicButton("4", { click(); viewModel.onDigit("4") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("5", { click(); viewModel.onDigit("5") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("6", { click(); viewModel.onDigit("6") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("−", { tick(); viewModel.onOperator("-") }, Modifier.weight(1f).height(62.dp), textColor = OperatorOrange, fontSize = 26)
+                NeumorphicButton("4", { click(); viewModel.onDigit("4") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("5", { click(); viewModel.onDigit("5") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("6", { click(); viewModel.onDigit("6") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("−", { tick(); viewModel.onOperator("-") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = 26)
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                NeumorphicButton("1", { click(); viewModel.onDigit("1") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("2", { click(); viewModel.onDigit("2") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("3", { click(); viewModel.onDigit("3") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton("+", { tick(); viewModel.onOperator("+") }, Modifier.weight(1f).height(62.dp), textColor = OperatorOrange, fontSize = 26)
+                NeumorphicButton("1", { click(); viewModel.onDigit("1") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("2", { click(); viewModel.onDigit("2") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("3", { click(); viewModel.onDigit("3") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton("+", { tick(); viewModel.onOperator("+") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = 26)
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                NeumorphicButton("00", { click(); viewModel.onDigit("00") }, Modifier.weight(1f).height(62.dp), fontSize = 22)
-                NeumorphicButton("0", { click(); viewModel.onDigit("0") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
-                NeumorphicButton(".", { click(); viewModel.onDigit(".") }, Modifier.weight(1f).height(62.dp), fontSize = 24)
+                NeumorphicButton("00", { click(); viewModel.onDigit("00") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 22)
+                NeumorphicButton("0", { click(); viewModel.onDigit("0") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
+                NeumorphicButton(".", { click(); viewModel.onDigit(".") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
                 NeumorphicButton(
                     text = "=",
                     onClick = { tick(); viewModel.onEquals() },
-                    modifier = Modifier.weight(1f).height(62.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     isSolidAccent = true,
                     backgroundColor = RupeeEmeraldGreen,
                     textColor = androidx.compose.ui.graphics.Color.White,
@@ -264,6 +276,6 @@ fun StandardCalculatorScreen(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(4.dp))
     }
 }

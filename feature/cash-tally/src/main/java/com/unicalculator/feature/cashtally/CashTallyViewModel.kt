@@ -15,30 +15,18 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 data class CashTallyUiState(
-    val state: CashTallyState = CashTallyState(
-        denominations = listOf(
-            DenominationItem(500, 320),
-            DenominationItem(200, 0),
-            DenominationItem(100, 150),
-            DenominationItem(50, 65),
-            DenominationItem(20, 95),
-            DenominationItem(10, 0),
-            DenominationItem(5, 0),
-            DenominationItem(2, 0),
-            DenominationItem(1, 0)
-        )
-    ),
-    val totalCashFormatted: String = "₹ 1,60,650.00",
-    val totalNotesCount: Int = 640,
-    val totalPacketsCount: Int = 6,
+    val state: CashTallyState = CashTallyState(),
+    val totalCashFormatted: String = "₹ 0.00",
+    val totalNotesCount: Int = 0,
+    val totalPacketsCount: Int = 0,
     val totalBundlesCount: Int = 0,
-    val looseNotesCount: Int = 40,
-    val wordsEnglishText: String = "One Lakh Sixty Thousand Six Hundred Fifty Rupees Only",
+    val looseNotesCount: Int = 0,
+    val wordsEnglishText: String = "Zero Rupees Only",
     val wordsHindiText: String = "",
-    val wordsText: String = "One Lakh Sixty Thousand Six Hundred Fifty Rupees Only",
+    val wordsText: String = "Zero Rupees Only",
     val inHindi: Boolean = false,
-    val highestDenom: Int = 500,
-    val lowestDenom: Int = 20
+    val highestDenom: Int = 0,
+    val lowestDenom: Int = 0
 )
 
 class CashTallyViewModel : ViewModel() {

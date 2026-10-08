@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -397,11 +398,16 @@ fun GSTProScreen(
             NeumorphicButton(
                 text = "📋 Copy",
                 onClick = {
+                    val amount = state.amountInput.trim()
+                    if (amount.isBlank() || amount == "0" || state.taxBreakdown == null) {
+                        Toast.makeText(context, "Enter an amount first", Toast.LENGTH_SHORT).show()
+                        return@NeumorphicButton
+                    }
                     click()
                     clipboardManager.setText(AnnotatedString(viewModel.generateShareableSummary()))
                     Toast.makeText(context, "Slip Copied", Toast.LENGTH_SHORT).show()
                 },
-                modifier = Modifier.weight(1f).height(36.dp),
+                modifier = Modifier.weight(1f).height(38.dp),
                 fontSize = 12,
                 textColor = colors.textSecondary
             )
@@ -409,6 +415,11 @@ fun GSTProScreen(
             NeumorphicButton(
                 text = "📤 Share",
                 onClick = {
+                    val amount = state.amountInput.trim()
+                    if (amount.isBlank() || amount == "0" || state.taxBreakdown == null) {
+                        Toast.makeText(context, "Enter an amount first", Toast.LENGTH_SHORT).show()
+                        return@NeumorphicButton
+                    }
                     click()
                     val summary = viewModel.generateShareableSummary()
                     val sendIntent = Intent().apply {
@@ -418,7 +429,7 @@ fun GSTProScreen(
                     }
                     context.startActivity(Intent.createChooser(sendIntent, "Share GST Calculation"))
                 },
-                modifier = Modifier.weight(1f).height(36.dp),
+                modifier = Modifier.weight(1f).height(38.dp),
                 fontSize = 12,
                 textColor = RupeeEmeraldGreen
             )
@@ -426,6 +437,11 @@ fun GSTProScreen(
             NeumorphicButton(
                 text = "💾 Save",
                 onClick = {
+                    val amount = state.amountInput.trim()
+                    if (amount.isBlank() || amount == "0" || state.taxBreakdown == null) {
+                        Toast.makeText(context, "Enter an amount first", Toast.LENGTH_SHORT).show()
+                        return@NeumorphicButton
+                    }
                     click()
                     val resultVal = if (state.isReverseGst) netBaseStr else grossFinalStr
                     val expr = "${state.amountInput} ${if (state.isReverseGst) "−" else "+"} ${state.selectedGstRate}% GST"
@@ -443,47 +459,51 @@ fun GSTProScreen(
                     )
                     Toast.makeText(context, "Saved to History", Toast.LENGTH_SHORT).show()
                 },
-                modifier = Modifier.weight(1f).height(36.dp),
+                modifier = Modifier.weight(1f).height(38.dp),
                 fontSize = 12,
                 textColor = SapphireBlue
             )
         }
 
-        // 4. FULL 5-ROW COMPLETE 100% ZERO-SCROLL KEYPAD
+        // 5. FULL 5-ROW COMPLETE 100% ZERO-SCROLL KEYPAD (Adaptive Flex-Weighted)
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Row 1: C | ⌫ | % | ÷
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 NeumorphicButton(
                     text = "C",
                     onClick = { tick(); viewModel.onClear() },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = DeleteRed,
                     fontSize = 18
                 )
                 NeumorphicButton(
                     text = "⌫",
                     onClick = { click(); viewModel.onDelete() },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 18
                 )
                 NeumorphicButton(
                     text = "%",
                     onClick = { click(); viewModel.onDigit("%") },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 18
                 )
                 NeumorphicButton(
                     text = "÷",
                     onClick = { click(); viewModel.onDigit(" ÷ ") },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 20
                 )
@@ -491,16 +511,18 @@ fun GSTProScreen(
 
             // Row 2: 7 | 8 | 9 | ×
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                NeumorphicButton(text = "7", onClick = { click(); viewModel.onDigit("7") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
-                NeumorphicButton(text = "8", onClick = { click(); viewModel.onDigit("8") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
-                NeumorphicButton(text = "9", onClick = { click(); viewModel.onDigit("9") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
+                NeumorphicButton(text = "7", onClick = { click(); viewModel.onDigit("7") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
+                NeumorphicButton(text = "8", onClick = { click(); viewModel.onDigit("8") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
+                NeumorphicButton(text = "9", onClick = { click(); viewModel.onDigit("9") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
                 NeumorphicButton(
                     text = "×",
                     onClick = { click(); viewModel.onDigit(" × ") },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 20
                 )
@@ -508,16 +530,18 @@ fun GSTProScreen(
 
             // Row 3: 4 | 5 | 6 | −
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                NeumorphicButton(text = "4", onClick = { click(); viewModel.onDigit("4") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
-                NeumorphicButton(text = "5", onClick = { click(); viewModel.onDigit("5") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
-                NeumorphicButton(text = "6", onClick = { click(); viewModel.onDigit("6") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
+                NeumorphicButton(text = "4", onClick = { click(); viewModel.onDigit("4") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
+                NeumorphicButton(text = "5", onClick = { click(); viewModel.onDigit("5") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
+                NeumorphicButton(text = "6", onClick = { click(); viewModel.onDigit("6") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
                 NeumorphicButton(
                     text = "−",
                     onClick = { click(); viewModel.onDigit(" − ") },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 20
                 )
@@ -525,16 +549,18 @@ fun GSTProScreen(
 
             // Row 4: 1 | 2 | 3 | +
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                NeumorphicButton(text = "1", onClick = { click(); viewModel.onDigit("1") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
-                NeumorphicButton(text = "2", onClick = { click(); viewModel.onDigit("2") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
-                NeumorphicButton(text = "3", onClick = { click(); viewModel.onDigit("3") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
+                NeumorphicButton(text = "1", onClick = { click(); viewModel.onDigit("1") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
+                NeumorphicButton(text = "2", onClick = { click(); viewModel.onDigit("2") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
+                NeumorphicButton(text = "3", onClick = { click(); viewModel.onDigit("3") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
                 NeumorphicButton(
                     text = "+",
                     onClick = { click(); viewModel.onDigit(" + ") },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     textColor = OperatorOrange,
                     fontSize = 20
                 )
@@ -542,19 +568,21 @@ fun GSTProScreen(
 
             // Row 5: 00 | 0 | . | =
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                NeumorphicButton(text = "00", onClick = { click(); viewModel.onDigit("00") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 18)
-                NeumorphicButton(text = "0", onClick = { click(); viewModel.onDigit("0") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
-                NeumorphicButton(text = ".", onClick = { click(); viewModel.onDigit(".") }, modifier = Modifier.weight(1f).height(46.dp), fontSize = 20)
+                NeumorphicButton(text = "00", onClick = { click(); viewModel.onDigit("00") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 18)
+                NeumorphicButton(text = "0", onClick = { click(); viewModel.onDigit("0") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
+                NeumorphicButton(text = ".", onClick = { click(); viewModel.onDigit(".") }, modifier = Modifier.weight(1f).fillMaxHeight(), fontSize = 20)
                 NeumorphicButton(
                     text = "=",
                     onClick = {
                         tick()
                         viewModel.onEquals()
                     },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     isSolidAccent = true,
                     backgroundColor = RupeeEmeraldGreen,
                     textColor = Color.White,
@@ -562,7 +590,7 @@ fun GSTProScreen(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
     }
 }
 
