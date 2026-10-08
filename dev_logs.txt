@@ -2031,3 +2031,43 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — Production Release Signing Architecture & Security Keystore Integration
+
+### 🚀 Major Achievements:
+- **Production Developer Keystore (`keystore/unicalculator-release.keystore`)**:
+  - Generated dedicated commercial-grade production release keystore via `keytool`:
+    - Algorithm: `RSA 4096-bit`
+    - Signature Algorithm: `SHA256withRSA`
+    - Validity: `10,000 Days` (~28 Years, valid until 2054)
+    - Distinguished Name: `CN=Shoeb Ahmad, OU=UniCore Technologies, O=UniAi, L=Bijnor, ST=Uttar Pradesh, C=IN`
+    - SHA-256 Fingerprint: `27:A1:F7:68:31:2C:FB:C0:1E:F1:B9:45:21:0E:76:A0:C3:E3:83:2D:D7:2A:F7:F4:35:C1:63:F4:F7:1D:9D:AD`
+- **Security & Secret Isolation (`.gitignore`)**:
+  - Created root `keystore.properties` for credential management.
+  - Added `*.keystore`, `*.jks`, and `keystore.properties` to `.gitignore` to prevent secret leakage to GitHub.
+- **Gradle Release Signing Automation (`app/build.gradle.kts`)**:
+  - Dynamically configured `signingConfigs.create("release")` supporting Android Signature Schemes V1, V2, V3, and V4.
+  - Linked `buildTypes.release` to production signing config.
+- **Production Signed Release APK Generation**:
+  - Executed `./gradlew assembleRelease` generating signed production release APK: `app/build/outputs/apk/release/app-release.apk` (12.7 MB).
+
+### 🧪 Verification:
+- **Signature Verification**:
+  - Verified with `apksigner verify --verbose --print-certs`:
+    - Verified using v2 scheme: `true`
+    - Verified using v3 scheme: `true`
+    - Signer key size: `4096-bit RSA`
+    - Signer DN: `CN=Shoeb Ahmad, OU=UniCore Technologies, O=UniAi, L=Bijnor, ST=Uttar Pradesh, C=IN`
+- **Physical Device Deployment**:
+  - Uninstalled old debug build and installed `app-release.apk` on physical `Realme RMX3998` (`XGQ8JFZXEITGJ7IB`), Android 14.
+  - Confirmed instantaneous clean launch with zero debug certificate warnings.
+
+### 📌 Current State:
+- Version: v1.0.0-release-signed (Official 4096-bit RSA signed release build active).
+
+### 📝 Next Steps:
+- Whitelist certificate fingerprint on Google Play Protect Appeals portal or upload to Play Console for global safe-listing.
+
+---
+*Signed by: Shoeb Ahmad*

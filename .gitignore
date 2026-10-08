@@ -31,6 +31,11 @@ build/
 *.apk
 *.aab
 
+# Keystores and signing credentials
+*.keystore
+*.jks
+keystore.properties
+
 # OS & Environment
 .gemini/
 *.token
