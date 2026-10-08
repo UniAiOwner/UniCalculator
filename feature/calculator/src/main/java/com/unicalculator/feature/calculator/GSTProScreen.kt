@@ -182,10 +182,11 @@ fun GSTProScreen(
             }
         }
 
-        // 1. UNIFIED MASTER EXPANSIVE LCD SCREEN CANVAS
+        // 1. UNIFIED MASTER EXPANSIVE LCD SCREEN CANVAS (Harmonic Weight 1.0f)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1.0f)
                 .neumorphic(
                     shape = NeumorphicShape.CONCAVE,
                     cornerRadius = 20.dp,
@@ -197,8 +198,8 @@ fun GSTProScreen(
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Row 1: Top Context & Live Formula Tape
                 Row(
@@ -465,11 +466,11 @@ fun GSTProScreen(
             )
         }
 
-        // 5. FULL 5-ROW COMPLETE 100% ZERO-SCROLL KEYPAD (Adaptive Flex-Weighted)
+        // 5. FULL 5-ROW COMPLETE 100% ZERO-SCROLL KEYPAD (Harmonic Weight 1.3f)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .weight(1.3f),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Row 1: C | ⌫ | % | ÷

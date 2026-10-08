@@ -2006,3 +2006,28 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — GST Pro Screen: Two-Tier Harmonic Weighting & Proportional Balance
+
+### 🚀 Major Achievements:
+- **Two-Tier Harmonic Weighting Architecture (`GSTProScreen.kt`)**:
+  - Replaced single-tier unbounded keypad weighting with synchronized two-tier weight allocation:
+    - Master LCD Canvas: Bound to `Modifier.weight(1.0f)` with internal `Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween)`. Expands the LCD dashboard to ~245dp on 20:9 devices, providing expansive breathing room for the headline result (`₹ 0.00`), 3-column tax breakdown grid (`CGST`, `SGST`, `Total Tax`), and cheque in-words text.
+    - 5-Row Keypad Column: Bound to `Modifier.weight(1.3f)`. Proportionally scales buttons to ~58dp height (1.34:1 squircle aspect ratio), eliminating giant vertical blocks and thumb reach fatigue while staying well above the 48dp WCAG touch target standard.
+  - Intermediate controls (Mode Switches, Slabs, Action Row) remain cleanly bounded at ~115dp total.
+
+### 🧪 Verification:
+- **Unit Tests**: `./gradlew testDebugUnitTest` ➔ **BUILD SUCCESSFUL in 12s** (175 tasks, 100% tests passing).
+- **Compilation**: `./gradlew assembleDebug` ➔ **BUILD SUCCESSFUL in 6s** (296 tasks).
+- **Hardware Deployment**: Deployed on physical `Realme RMX3998` (`XGQ8JFZXEITGJ7IB`), Android 14.
+- **On-Device Inspection**: Captured `screen_gst_pro_balanced.png` confirming expansive LCD dashboard and comfortably balanced ~58dp keypad buttons.
+
+### 📌 Current State:
+- Version: v1.0.0-gst-pro-harmonic-balance (Flawless vertical space budgeting and visual hierarchy).
+
+### 📝 Next Steps:
+- Commit and push changes to Git repository `UniAiOwner/UniCalculator` (`main` branch).
+
+---
+*Signed by: Shoeb Ahmad*
