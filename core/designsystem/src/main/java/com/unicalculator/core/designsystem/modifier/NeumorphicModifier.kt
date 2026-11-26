@@ -101,6 +101,20 @@ fun Modifier.neumorphic(
                     cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
                 )
             }
+
+            // Tactile Bevel Rim (1.dp optical gradient border: highlight to ambient shadow)
+            drawRoundRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        lightShadowColor.copy(alpha = 0.55f),
+                        darkShadowColor.copy(alpha = 0.40f)
+                    ),
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, size.height)
+                ),
+                cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+                style = Stroke(width = 1.dp.toPx())
+            )
         }
         NeumorphicShape.CONCAVE -> {
             val width = size.width

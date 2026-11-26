@@ -1,6 +1,7 @@
 package com.unicalculator.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,10 @@ import com.unicalculator.core.designsystem.theme.NeonGlowStyles
 import com.unicalculator.core.designsystem.theme.RupeeEmeraldGreen
 import com.unicalculator.core.designsystem.theme.withNeonGlow
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 
@@ -114,7 +119,8 @@ fun NeumorphicLCDWell(
                     }
                 }
             }
-            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        contentAlignment = Alignment.BottomEnd
     ) {
         Column(
             modifier = Modifier
@@ -230,6 +236,7 @@ fun NeumorphicLCDWell(
 
             // Primary Result Line with Neon LED Glow
             val coreColor = resultColor ?: colors.accentEmerald
+            val context = androidx.compose.ui.platform.LocalContext.current
             Text(
                 text = resultText,
                 style = TextStyle(
@@ -244,10 +251,22 @@ fun NeumorphicLCDWell(
                 ),
                 maxLines = 1,
                 textAlign = TextAlign.End,
-                modifier = Modifier.padding(vertical = 2.dp)
+                modifier = Modifier
+                    .padding(vertical = 2.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        if (resultText.isNotBlank()) {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            val clip = ClipData.newPlainText("Result", resultText.replace(",", ""))
+                            clipboard?.setPrimaryClip(clip)
+                            Toast.makeText(context, "Copied: $resultText", Toast.LENGTH_SHORT).show()
+                        }
+                    }
             )
 
-            // Words Sub-Badge
+            // Words Sub-Badge (Clean Vedic words readout)
             if (!wordsText.isNullOrEmpty()) {
                 Text(
                     text = wordsText,
@@ -257,9 +276,12 @@ fun NeumorphicLCDWell(
                         fontSize = 12.sp,
                         color = colors.textSecondary
                     ),
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End
+                    textAlign = TextAlign.End,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp, end = 2.dp)
                 )
             }
         }

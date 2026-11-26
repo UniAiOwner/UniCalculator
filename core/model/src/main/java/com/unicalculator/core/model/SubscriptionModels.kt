@@ -61,3 +61,26 @@ sealed interface SubscriptionStatus {
         override val isProOrTrialActive: Boolean = false
     }
 }
+
+enum class ProFeature(val title: String) {
+    GST_PRO("GST Pro Invoicing"),
+    CASH_TALLY("Cash Tally Workstation"),
+    BUSINESS_TOOLS("16 Business & Vedic Tools")
+}
+
+data class SubscriptionConfig(
+    val trialDurationDays: Int = 30,
+    val monthlyPrice: String = "₹29",
+    val annualPrice: String = "₹199",
+    val lifetimePrice: String = "₹499",
+    val discountBanner: String? = null,
+    val isGstProGated: Boolean = true,
+    val isCashTallyGated: Boolean = true,
+    val isToolsGated: Boolean = true
+) {
+    fun getPriceForPlan(plan: ProPlanType): String = when (plan) {
+        ProPlanType.MONTHLY -> monthlyPrice
+        ProPlanType.ANNUAL -> annualPrice
+        ProPlanType.LIFETIME -> lifetimePrice
+    }
+}

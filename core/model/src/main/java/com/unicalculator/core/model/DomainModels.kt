@@ -40,10 +40,15 @@ data class DenominationItem(
 data class CashTallyState(
     val denominations: List<DenominationItem> = defaultDenominations(),
     val customCoinsAmount: BigDecimal = BigDecimal.ZERO,
-    val shopName: String = "My Store"
+    val shopName: String = "",
+    val tallyTitle: String = "",
+    val expectedAmount: BigDecimal? = null
 ) {
     val totalNotesCount: Int
         get() = denominations.filter { !it.isCoin }.sumOf { it.count }
+
+    val totalCoinsCount: Int
+        get() = denominations.filter { it.isCoin }.sumOf { it.count }
 
     val grandTotal: BigDecimal
         get() = denominations.fold(BigDecimal.ZERO) { acc, item -> acc.add(item.subtotal) }
@@ -55,11 +60,11 @@ data class CashTallyState(
             DenominationItem(200),
             DenominationItem(100),
             DenominationItem(50),
-            DenominationItem(20),
-            DenominationItem(10),
-            DenominationItem(5),
-            DenominationItem(2),
-            DenominationItem(1)
+            DenominationItem(20, isCoin = false),
+            DenominationItem(10, isCoin = false),
+            DenominationItem(5, isCoin = true),
+            DenominationItem(2, isCoin = true),
+            DenominationItem(1, isCoin = true)
         )
     }
 }
@@ -94,4 +99,20 @@ data class LoanEmiResult(
     val monthlyEmi: BigDecimal,
     val totalInterest: BigDecimal,
     val totalPayment: BigDecimal
+)
+
+data class AgeCalculationResult(
+    val years: Int,
+    val months: Int,
+    val days: Int,
+    val totalDays: Long,
+    val totalWeeks: Long,
+    val totalHours: Long,
+    val totalMinutes: Long,
+    val dayOfWeekBorn: String,
+    val nextBirthdayMonths: Int,
+    val nextBirthdayDays: Int,
+    val nextBirthdayDayOfWeek: String,
+    val zodiacSign: String,
+    val formattedAgeString: String = "$years Years, $months Months, $days Days"
 )

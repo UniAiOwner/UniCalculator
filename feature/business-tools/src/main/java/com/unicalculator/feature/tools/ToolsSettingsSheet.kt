@@ -250,6 +250,7 @@ fun ToolsSettingsSheet(
 
             // 3. About UniCalculator
             var showAboutSheet by remember { androidx.compose.runtime.mutableStateOf(false) }
+            var showFounderDesk by remember { androidx.compose.runtime.mutableStateOf(false) }
             NeumorphicButton(
                 text = "ℹ️ About UniCalculator",
                 onClick = { showAboutSheet = true },
@@ -260,7 +261,17 @@ fun ToolsSettingsSheet(
 
             if (showAboutSheet) {
                 com.unicalculator.core.designsystem.component.AboutUniCalculatorSheet(
-                    onDismiss = { showAboutSheet = false }
+                    onDismiss = { showAboutSheet = false },
+                    onOpenFounderDesk = {
+                        showAboutSheet = false
+                        showFounderDesk = true
+                    }
+                )
+            }
+
+            if (showFounderDesk) {
+                com.unicalculator.core.designsystem.component.FounderControlSheet(
+                    onDismiss = { showFounderDesk = false }
                 )
             }
 

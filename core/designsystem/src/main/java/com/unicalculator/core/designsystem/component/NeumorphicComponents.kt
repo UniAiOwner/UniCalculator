@@ -7,6 +7,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.ui.text.TextStyle
@@ -133,11 +135,21 @@ class NeumorphicHapticEngine(private val context: Context) {
             val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
             manager?.defaultVibrator
         } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            androidx.core.content.ContextCompat.getSystemService(context, Vibrator::class.java)
         }
     } catch (_: Exception) {
         null
+    }
+
+    private fun triggerVibration(effect: VibrationEffect) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val attrs = android.os.VibrationAttributes.Builder()
+                .setUsage(android.os.VibrationAttributes.USAGE_TOUCH)
+                .build()
+            vibrator?.vibrate(effect, attrs)
+        } else {
+            vibrator?.vibrate(effect)
+        }
     }
 
     fun playKeyClick(intensity: com.unicalculator.core.common.prefs.HapticIntensity = com.unicalculator.core.common.prefs.HapticIntensity.MEDIUM) {
@@ -149,26 +161,7 @@ class NeumorphicHapticEngine(private val context: Context) {
                 com.unicalculator.core.common.prefs.HapticIntensity.MEDIUM -> 30L to 200
                 com.unicalculator.core.common.prefs.HapticIntensity.STRONG -> 48L to 255
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val effect = VibrationEffect.createOneShot(durationMs, amplitude)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val attrs = android.os.VibrationAttributes.Builder()
-                        .setUsage(android.os.VibrationAttributes.USAGE_TOUCH)
-                        .build()
-                    vibrator?.vibrate(effect, attrs)
-                } else {
-                    @Suppress("DEPRECATION")
-                    val attrs = android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                    @Suppress("DEPRECATION")
-                    vibrator?.vibrate(effect, attrs)
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator?.vibrate(durationMs)
-            }
+            triggerVibration(VibrationEffect.createOneShot(durationMs, amplitude))
         } catch (_: Exception) {}
     }
 
@@ -181,26 +174,7 @@ class NeumorphicHapticEngine(private val context: Context) {
                 com.unicalculator.core.common.prefs.HapticIntensity.MEDIUM -> 38L to 220
                 com.unicalculator.core.common.prefs.HapticIntensity.STRONG -> 60L to 255
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val effect = VibrationEffect.createOneShot(durationMs, amplitude)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val attrs = android.os.VibrationAttributes.Builder()
-                        .setUsage(android.os.VibrationAttributes.USAGE_TOUCH)
-                        .build()
-                    vibrator?.vibrate(effect, attrs)
-                } else {
-                    @Suppress("DEPRECATION")
-                    val attrs = android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                    @Suppress("DEPRECATION")
-                    vibrator?.vibrate(effect, attrs)
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator?.vibrate(durationMs)
-            }
+            triggerVibration(VibrationEffect.createOneShot(durationMs, amplitude))
         } catch (_: Exception) {}
     }
 
@@ -216,24 +190,12 @@ class NeumorphicHapticEngine(private val context: Context) {
     ) {
         if (intensity != com.unicalculator.core.common.prefs.HapticIntensity.OFF) {
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        val attrs = android.os.VibrationAttributes.Builder()
-                            .setUsage(android.os.VibrationAttributes.USAGE_TOUCH)
-                            .build()
-                        vibrator?.vibrate(effect, attrs)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        vibrator?.vibrate(effect)
-                    }
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val effect = VibrationEffect.createOneShot(14L, 160)
-                    vibrator?.vibrate(effect)
+                val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
                 } else {
-                    @Suppress("DEPRECATION")
-                    vibrator?.vibrate(14L)
+                    VibrationEffect.createOneShot(14L, 160)
                 }
+                triggerVibration(effect)
             } catch (_: Exception) {}
         }
 
@@ -415,6 +377,59 @@ fun NeumorphicIconButton(
             contentDescription = contentDescription,
             modifier = Modifier.size(iconSize),
             tint = iconTint ?: colors.textPrimary
+        )
+    }
+}
+
+@Composable
+fun NeumorphicImageButton(
+    painter: Painter,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    cornerRadius: Dp = 12.dp,
+    iconSize: Dp = 22.dp
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val colors = LocalNeumorphicColors.current
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.90f else 1.0f,
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
+        label = "img_btn_scale"
+    )
+
+    val currentShape = if (isPressed) NeumorphicShape.CONCAVE else NeumorphicShape.CONVEX
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .neumorphic(
+                shape = currentShape,
+                cornerRadius = cornerRadius,
+                elevation = if (isPressed) 2.dp else 4.dp,
+                lightShadowColor = colors.lightHighlight,
+                darkShadowColor = colors.darkShadow,
+                backgroundColor = colors.background,
+                neonGlowColor = if (isPressed) colors.accentEmerald else null
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painter,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(iconSize)
         )
     }
 }

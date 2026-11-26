@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -52,6 +55,7 @@ import com.unicalculator.core.designsystem.theme.DeleteRed
 import com.unicalculator.core.designsystem.theme.LocalNeumorphicColors
 import com.unicalculator.core.designsystem.theme.OperatorOrange
 import com.unicalculator.core.designsystem.theme.RupeeEmeraldGreen
+import com.unicalculator.core.designsystem.util.rememberAdaptiveWindowInfo
 
 import androidx.compose.runtime.LaunchedEffect
 import com.unicalculator.core.common.prefs.UniCalculatorPreferences
@@ -98,12 +102,15 @@ fun StandardCalculatorScreen(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Spacer(modifier = Modifier.height(6.dp))
+        val adaptiveInfo = rememberAdaptiveWindowInfo()
+        val isTwoPane = adaptiveInfo.isTwoPaneSupported
+
+        Spacer(modifier = Modifier.height(if (isTwoPane) 2.dp else 6.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
+                .padding(vertical = if (isTwoPane) 2.dp else 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -112,9 +119,9 @@ fun StandardCalculatorScreen(
                 style = TextStyle(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
+                    fontSize = if (isTwoPane) 18.sp else 19.sp,
                     color = colors.textPrimary,
-                    letterSpacing = 0.5.sp
+                    letterSpacing = 0.sp
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -125,14 +132,37 @@ fun StandardCalculatorScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (state.tapeHistory.isNotEmpty()) {
+                    NeumorphicIconButton(
+                        icon = Icons.Outlined.DeleteSweep,
+                        contentDescription = "Clear Calculation Tape",
+                        onClick = {
+                            tick()
+                            viewModel.onClearTape()
+                            Toast.makeText(context, "Calculation tape cleared", Toast.LENGTH_SHORT).show()
+                        },
+                        iconTint = DeleteRed,
+                        size = if (isTwoPane) 32.dp else 36.dp,
+                        iconSize = if (isTwoPane) 16.dp else 18.dp
+                    )
+                }
+
                 NeumorphicIconButton(
-                    icon = Icons.Outlined.History,
-                    contentDescription = "Calculation History",
+                    icon = Icons.Outlined.Share,
+                    contentDescription = "Share Slip",
                     onClick = {
                         tick()
-                        onNavigateToHistory?.invoke()
+                        val slip = viewModel.getShareableSlip()
+                        val sendIntent = Intent().apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(Intent.EXTRA_TEXT, slip)
+                            type = "text/plain"
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, "Share Calculation Slip"))
                     },
-                    iconTint = colors.accentEmerald
+                    iconTint = colors.accentEmerald,
+                    size = if (isTwoPane) 32.dp else 36.dp,
+                    iconSize = if (isTwoPane) 16.dp else 18.dp
                 )
 
                 NeumorphicIconButton(
@@ -142,7 +172,9 @@ fun StandardCalculatorScreen(
                         tick()
                         onToggleTheme?.invoke()
                     },
-                    iconTint = colors.textSecondary
+                    iconTint = colors.textSecondary,
+                    size = if (isTwoPane) 32.dp else 36.dp,
+                    iconSize = if (isTwoPane) 16.dp else 18.dp
                 )
 
                 NeumorphicIconButton(
@@ -152,133 +184,237 @@ fun StandardCalculatorScreen(
                         tick()
                         if (onOpenSettings != null) onOpenSettings.invoke() else showSettingsSheet = true
                     },
-                    iconTint = colors.textSecondary
+                    iconTint = colors.textSecondary,
+                    size = if (isTwoPane) 32.dp else 36.dp,
+                    iconSize = if (isTwoPane) 16.dp else 18.dp
                 )
             }
         }
 
-        NeumorphicLCDWell(
-            expressionText = state.expression,
-            resultText = state.displayResult,
-            wordsText = state.wordsText,
-            cursorPosition = state.cursorPosition,
-            selectionStart = state.selectionStart,
-            selectionEnd = state.selectionEnd,
-            onSetCursorPosition = { pos ->
-                tick()
-                viewModel.onSetCursorPosition(pos)
-            },
-            tapeHistory = state.tapeHistory.map { LCDTapeItem(it.expression, it.result) },
-            onTapeItemClick = { item ->
-                click()
-                viewModel.onTapeRecall(CalculationTapeItem(item.expression, item.result))
-            },
-            resultColor = colors.accentEmerald,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1.8f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        if (isTwoPane) {
+            // Adaptive Two-Pane Layout (Foldables, Tablets, Landscape)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                NeumorphicButton(
-                    text = "C",
-                    onClick = { tick(); viewModel.onClear() },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    textColor = DeleteRed,
-                    fontSize = 24
-                )
-                NeumorphicButton(
-                    text = "⌫",
-                    onClick = { click(); viewModel.onDelete() },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    textColor = OperatorOrange,
-                    fontSize = 22
-                )
-                NeumorphicButton(
-                    text = "%",
-                    onClick = { tick(); viewModel.onPercentage() },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    textColor = OperatorOrange,
-                    fontSize = 24
-                )
-                NeumorphicButton(
-                    text = "÷",
-                    onClick = { tick(); viewModel.onOperator("÷") },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    textColor = OperatorOrange,
-                    fontSize = 26
-                )
-            }
+                // Left Pane: Expansive Neumorphic LCD Well
+                Box(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxHeight()
+                ) {
+                    NeumorphicLCDWell(
+                        expressionText = state.expression,
+                        resultText = state.displayResult,
+                        wordsText = state.wordsText,
+                        cursorPosition = state.cursorPosition,
+                        selectionStart = state.selectionStart,
+                        selectionEnd = state.selectionEnd,
+                        onSetCursorPosition = { pos ->
+                            tick()
+                            viewModel.onSetCursorPosition(pos)
+                        },
+                        tapeHistory = state.tapeHistory.map { LCDTapeItem(it.expression, it.result) },
+                        onTapeItemClick = { item ->
+                            click()
+                            viewModel.onTapeRecall(CalculationTapeItem(item.expression, item.result))
+                        },
+                        resultColor = colors.accentEmerald,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
-            Row(
+                // Right Pane: Ergonomic Keypad Grid
+                Box(
+                    modifier = Modifier
+                        .weight(1.35f)
+                        .fillMaxHeight()
+                ) {
+                    StandardKeypadGrid(
+                        viewModel = viewModel,
+                        onClick = { click() },
+                        onTick = { tick() },
+                        isTwoPane = true,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        } else {
+            // Canonical Vertical Stack (Portrait Phones)
+            NeumorphicLCDWell(
+                expressionText = state.expression,
+                resultText = state.displayResult,
+                wordsText = state.wordsText,
+                cursorPosition = state.cursorPosition,
+                selectionStart = state.selectionStart,
+                selectionEnd = state.selectionEnd,
+                onSetCursorPosition = { pos ->
+                    tick()
+                    viewModel.onSetCursorPosition(pos)
+                },
+                tapeHistory = state.tapeHistory.map { LCDTapeItem(it.expression, it.result) },
+                onTapeItemClick = { item ->
+                    click()
+                    viewModel.onTapeRecall(CalculationTapeItem(item.expression, item.result))
+                },
+                resultColor = colors.accentEmerald,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NeumorphicButton("7", { click(); viewModel.onDigit("7") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("8", { click(); viewModel.onDigit("8") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("9", { click(); viewModel.onDigit("9") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("×", { tick(); viewModel.onOperator("×") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = 26)
-            }
+                    .weight(1f)
+            )
 
-            Row(
+            Spacer(modifier = Modifier.height(8.dp))
+
+            StandardKeypadGrid(
+                viewModel = viewModel,
+                onClick = { click() },
+                onTick = { tick() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NeumorphicButton("4", { click(); viewModel.onDigit("4") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("5", { click(); viewModel.onDigit("5") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("6", { click(); viewModel.onDigit("6") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("−", { tick(); viewModel.onOperator("-") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = 26)
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NeumorphicButton("1", { click(); viewModel.onDigit("1") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("2", { click(); viewModel.onDigit("2") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("3", { click(); viewModel.onDigit("3") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton("+", { tick(); viewModel.onOperator("+") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = 26)
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NeumorphicButton("00", { click(); viewModel.onDigit("00") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 22)
-                NeumorphicButton("0", { click(); viewModel.onDigit("0") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton(".", { click(); viewModel.onDigit(".") }, Modifier.weight(1f).fillMaxHeight(), fontSize = 24)
-                NeumorphicButton(
-                    text = "=",
-                    onClick = { tick(); viewModel.onEquals() },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    isSolidAccent = true,
-                    backgroundColor = RupeeEmeraldGreen,
-                    textColor = androidx.compose.ui.graphics.Color.White,
-                    fontSize = 28
-                )
-            }
+                    .weight(1.8f)
+            )
         }
         Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun StandardKeypadGrid(
+    viewModel: StandardCalculatorViewModel,
+    onClick: () -> Unit,
+    onTick: () -> Unit,
+    isTwoPane: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val digitFontSize = if (isTwoPane) 20 else 24
+    val opFontSize = if (isTwoPane) 22 else 26
+    val spacing = if (isTwoPane) 6.dp else 8.dp
+    val buttonPadding = if (isTwoPane) 4.dp else 6.dp
+    val cornerRadius = if (isTwoPane) 16.dp else 20.dp
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+            NeumorphicButton(
+                text = "C",
+                onClick = { onTick(); viewModel.onClear() },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                isSolidAccent = true,
+                backgroundColor = DeleteRed,
+                textColor = androidx.compose.ui.graphics.Color.White,
+                fontSize = if (isTwoPane) 20 else 24,
+                cornerRadius = cornerRadius,
+                contentPadding = buttonPadding
+            )
+            NeumorphicButton(
+                text = "⌫",
+                onClick = { onClick(); viewModel.onDelete() },
+                onLongClick = { onTick(); viewModel.onClear() },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                textColor = OperatorOrange,
+                fontSize = if (isTwoPane) 18 else 22,
+                cornerRadius = cornerRadius,
+                contentPadding = buttonPadding
+            )
+            NeumorphicButton(
+                text = "%",
+                onClick = { onTick(); viewModel.onPercentage() },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                textColor = OperatorOrange,
+                fontSize = if (isTwoPane) 20 else 24,
+                cornerRadius = cornerRadius,
+                contentPadding = buttonPadding
+            )
+            NeumorphicButton(
+                text = "÷",
+                onClick = { onTick(); viewModel.onOperator("÷") },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                textColor = OperatorOrange,
+                fontSize = opFontSize,
+                cornerRadius = cornerRadius,
+                contentPadding = buttonPadding
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+            NeumorphicButton("7", { onClick(); viewModel.onDigit("7") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("8", { onClick(); viewModel.onDigit("8") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("9", { onClick(); viewModel.onDigit("9") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("×", { onTick(); viewModel.onOperator("×") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = opFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+            NeumorphicButton("4", { onClick(); viewModel.onDigit("4") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("5", { onClick(); viewModel.onDigit("5") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("6", { onClick(); viewModel.onDigit("6") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("−", { onTick(); viewModel.onOperator("-") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = opFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+            NeumorphicButton("1", { onClick(); viewModel.onDigit("1") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("2", { onClick(); viewModel.onDigit("2") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("3", { onClick(); viewModel.onDigit("3") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton("+", { onTick(); viewModel.onOperator("+") }, Modifier.weight(1f).fillMaxHeight(), textColor = OperatorOrange, fontSize = opFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+            NeumorphicButton(
+                text = "00",
+                onClick = { onClick(); viewModel.onDigit("00") },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                fontSize = if (isTwoPane) 18 else 22,
+                cornerRadius = cornerRadius,
+                contentPadding = buttonPadding
+            )
+            NeumorphicButton(
+                text = "0",
+                onClick = { onClick(); viewModel.onDigit("0") },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                fontSize = digitFontSize,
+                cornerRadius = cornerRadius,
+                contentPadding = buttonPadding
+            )
+            NeumorphicButton(".", { onClick(); viewModel.onDigit(".") }, Modifier.weight(1f).fillMaxHeight(), fontSize = digitFontSize, cornerRadius = cornerRadius, contentPadding = buttonPadding)
+            NeumorphicButton(
+                text = "=",
+                onClick = { onTick(); viewModel.onEquals() },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                isSolidAccent = true,
+                backgroundColor = RupeeEmeraldGreen,
+                textColor = androidx.compose.ui.graphics.Color.White,
+                fontSize = if (isTwoPane) 22 else 28,
+                cornerRadius = cornerRadius,
+                contentPadding = buttonPadding
+            )
+        }
     }
 }

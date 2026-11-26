@@ -288,6 +288,17 @@ class StandardCalculatorViewModel(
         _uiState.update { it.copy(tapeHistory = emptyList()) }
     }
 
+    fun getShareableSlip(): String {
+        val lastItem = _uiState.value.tapeHistory.lastOrNull()
+        val currentResult = _uiState.value.displayResult
+        val words = _uiState.value.wordsText
+        return if (lastItem != null) {
+            "${lastItem.expression} = ${lastItem.result}\n($words)"
+        } else {
+            "$currentResult ($words)"
+        }
+    }
+
     fun onTapeRecall(item: CalculationTapeItem) {
         isJustCalculated = false
         val cleanNumber = item.result.replace("₹", "").replace(",", "").trim()
@@ -338,8 +349,8 @@ class StandardCalculatorViewModel(
                 currentCursorPos = currentRawInput.length
                 _uiState.update {
                     it.copy(
-                        expression = currentRawInput.toString(),
-                        cursorPosition = currentCursorPos,
+                        expression = "",
+                        cursorPosition = 0,
                         displayResult = formattedResult,
                         wordsText = inWords,
                         tapeHistory = it.tapeHistory + newTapeItem
@@ -393,8 +404,8 @@ class StandardCalculatorViewModel(
             isJustCalculated = true
             _uiState.update {
                 it.copy(
-                    expression = currentRawInput.toString(),
-                    cursorPosition = currentCursorPos,
+                    expression = "",
+                    cursorPosition = 0,
                     displayResult = formattedResult,
                     wordsText = inWords,
                     tapeHistory = it.tapeHistory + newTapeItem
@@ -446,14 +457,97 @@ class StandardCalculatorViewModel(
             isJustCalculated = true
             _uiState.update {
                 it.copy(
-                    expression = currentRawInput.toString(),
-                    cursorPosition = currentCursorPos,
+                    expression = "",
+                    cursorPosition = 0,
                     displayResult = formattedResult,
                     wordsText = inWords,
                     tapeHistory = it.tapeHistory + newTapeItem
                 )
             }
         } catch (_: Exception) {}
+    }
+
+    fun onToggleSign() {
+        if (isJustCalculated) {
+            try {
+                val eval = ShuntingYardEvaluator.evaluate(currentRawInput.toString())
+                if (eval.compareTo(BigDecimal.ZERO) == 0) return
+                val negated = eval.negate()
+                val showCurrency = getIncludeCurrency()
+                val formatStyle = getNumberFormat()
+                val precision = getDecimalPrecision()
+                val formattedResult = IndianVedicFormatter.formatCurrency(
+                    amount = negated,
+                    includeSymbol = showCurrency,
+                    showDecimalsAlways = false,
+                    formatStyle = formatStyle,
+                    decimalPrecision = precision
+                )
+                val inWords = IndianCurrencyWordConverter.convert(negated, language = getWordsLanguage(), includeRupeesSuffix = showCurrency)
+                currentRawInput = StringBuilder(negated.stripTrailingZeros().toPlainString())
+                currentCursorPos = currentRawInput.length
+                _uiState.update {
+                    it.copy(
+                        expression = "",
+                        cursorPosition = 0,
+                        displayResult = formattedResult,
+                        wordsText = inWords
+                    )
+                }
+            } catch (_: Exception) {}
+            return
+        }
+
+        if (currentRawInput.isEmpty()) {
+            currentRawInput.append("-")
+            currentCursorPos = 1
+            recalculateMath()
+            return
+        }
+
+        val text = currentRawInput.toString()
+        val singleNumberRegex = Regex("""^([+-]?\d+(?:\.\d+)?)$""")
+        val singleMatch = singleNumberRegex.find(text.trim())
+        if (singleMatch != null) {
+            val numStr = singleMatch.groupValues[1]
+            val newNumStr = if (numStr.startsWith("-")) {
+                numStr.substring(1)
+            } else if (numStr.startsWith("+")) {
+                "-" + numStr.substring(1)
+            } else {
+                "-$numStr"
+            }
+            currentRawInput = StringBuilder(newNumStr)
+            currentCursorPos = currentRawInput.length
+            recalculateMath()
+            return
+        }
+
+        val plusOpRegex = Regex("""\s*\+\s*(\d+(?:\.\d+)?)$""")
+        val minusOpRegex = Regex("""\s*[-−]\s*(\d+(?:\.\d+)?)$""")
+        if (plusOpRegex.find(text) != null) {
+            currentRawInput = StringBuilder(text.replaceFirst(plusOpRegex, " - $1"))
+            currentCursorPos = currentRawInput.length
+            recalculateMath()
+            return
+        }
+        if (minusOpRegex.find(text) != null) {
+            currentRawInput = StringBuilder(text.replaceFirst(minusOpRegex, " + $1"))
+            currentCursorPos = currentRawInput.length
+            recalculateMath()
+            return
+        }
+
+        val multDivRegex = Regex("""([*×/÷]\s*)(\d+(?:\.\d+)?)$""")
+        val multDivMatch = multDivRegex.find(text)
+        if (multDivMatch != null) {
+            val opPart = multDivMatch.groupValues[1]
+            val numPart = multDivMatch.groupValues[2]
+            currentRawInput = StringBuilder(text.substring(0, multDivMatch.range.first) + "${opPart}-$numPart")
+            currentCursorPos = currentRawInput.length
+            recalculateMath()
+            return
+        }
     }
 
     fun onMemoryClear() {

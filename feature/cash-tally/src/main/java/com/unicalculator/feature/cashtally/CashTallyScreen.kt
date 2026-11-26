@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.DropdownMenu
@@ -81,6 +83,7 @@ import com.unicalculator.core.model.CalculationHistoryItem
 import com.unicalculator.core.model.CalculationType
 import com.unicalculator.core.model.DenominationItem
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -99,12 +102,14 @@ fun CashTallyScreen(
     val historyRepo = remember { LocalCalculationHistoryRepository(context) }
     val prefs = remember { UniCalculatorPreferences.getInstance(context) }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var showSlipSheet by remember { mutableStateOf(false) }
 
     val show2000Note by prefs.show2000Note.collectAsState()
     val show2Note by prefs.show2Note.collectAsState()
     val show1Note by prefs.show1Note.collectAsState()
     val hapticIntensity by prefs.hapticIntensity.collectAsState()
     val autoCopySlip by prefs.autoCopySlip.collectAsState()
+    val enableBundleMode by prefs.enableBundleMode.collectAsState()
 
     fun click() = hapticEngine.playKeyClick(hapticIntensity)
     fun tick() = hapticEngine.playOperatorTick(hapticIntensity)
@@ -124,11 +129,29 @@ fun CashTallyScreen(
         }
     }
 
-    val liveDateFormatted = remember {
+    var liveDateTime by remember {
+        mutableStateOf(LocalDateTime.now())
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            liveDateTime = LocalDateTime.now()
+            kotlinx.coroutines.delay(1000L)
+        }
+    }
+
+    val liveDateFormatted = remember(liveDateTime.toLocalDate()) {
         try {
-            LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH))
+            liveDateTime.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH))
         } catch (_: Exception) {
             "Today"
+        }
+    }
+
+    val liveTimeFormatted = remember(liveDateTime.minute, liveDateTime.hour) {
+        try {
+            liveDateTime.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)).uppercase()
+        } catch (_: Exception) {
+            ""
         }
     }
 
@@ -136,15 +159,22 @@ fun CashTallyScreen(
         CashTallySettingsSheet(onDismiss = { showSettingsSheet = false })
     }
 
+    if (showSlipSheet) {
+        CashTallySlipSheet(
+            slipData = viewModel.buildSlipData(),
+            slipText = viewModel.generateWhatsAppSlipText(),
+            onDismiss = { showSlipSheet = false }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
-            .padding(horizontal = 10.dp, vertical = 2.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 10.dp, vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // 1. Top Header Bar: Title + Live Date + Top Action Icons
+        // 1. Top Header Bar: Title + Live Date (Bold) + Live Time (Bold) + Top Action Icons
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -163,10 +193,12 @@ fun CashTallyScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                // Live Date (Bold)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier.padding(top = 1.dp)
+                    modifier = Modifier.padding(top = 1.5.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -176,13 +208,38 @@ fun CashTallyScreen(
                     )
                     Text(
                         text = liveDateFormatted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
-                        color = colors.textSecondary,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+
+                // Live Time with AM/PM (Bold, right below Date)
+                if (liveTimeFormatted.isNotBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(top = 1.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Schedule,
+                            contentDescription = "Live Clock Time",
+                            tint = RupeeEmeraldGreen,
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Text(
+                            text = liveTimeFormatted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 
@@ -284,6 +341,15 @@ fun CashTallyScreen(
                                 color = colors.textSecondary
                             )
                         }
+                        if (state.totalCoinsCount > 0) {
+                            Text(
+                                text = "• ${state.totalCoinsCount} Coins",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = FontFamily.Monospace,
+                                color = colors.accentAmber
+                            )
+                        }
                     }
                 }
 
@@ -322,7 +388,47 @@ fun CashTallyScreen(
                         )
                     }
 
-                    // Bottom Section: Full-Width In Words
+                    // Bottom Section: Full-Width In Words + Optional Live Match Pill
+                    if (state.hasExpectedTarget) {
+                        val (badgeText, badgeColor) = when (state.tallyMatchStatus) {
+                            TallyMatchStatus.MATCHED -> "TALLY MATCHED" to RupeeEmeraldGreen
+                            TallyMatchStatus.SHORTAGE -> "SHORT: ${state.varianceFormatted}" to DeleteRed
+                            TallyMatchStatus.EXCESS -> "EXCESS: ${state.varianceFormatted}" to colors.accentAmber
+                            TallyMatchStatus.NONE -> "" to colors.textSecondary
+                        }
+                        if (badgeText.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(badgeColor.copy(alpha = 0.14f))
+                                    .border(1.dp, badgeColor.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Target: ${state.expectedAmountFormatted}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = badgeText,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = badgeColor,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "In Words",
@@ -349,114 +455,184 @@ fun CashTallyScreen(
                 }
             }
         }
-
-        // 3. 4-Action Utility Buttons (Share | Save | Copy | C/CE)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ActionTile(
-                icon = Icons.Outlined.Share,
-                label = "Share",
-                iconTint = RupeeEmeraldGreen,
-                onClick = {
-                    click()
-                    val slip = viewModel.generateWhatsAppSlipText()
-                    val sendIntent = Intent().apply {
-                        action = Intent.ACTION_SEND
-                        putExtra(Intent.EXTRA_TEXT, slip)
-                        type = "text/plain"
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, "Share Cash Closing Slip"))
-                },
-                modifier = Modifier.weight(1f)
-            )
-
-            ActionTile(
-                icon = Icons.Outlined.Save,
-                label = "Save",
-                iconTint = Color(0xFF2563EB),
-                onClick = {
-                    click()
-                    val slip = viewModel.generateWhatsAppSlipText()
-                    val activeSummary = state.state.denominations.filter { it.count > 0 }
-                        .joinToString(", ") { "₹${it.faceValue}×${it.count}" }
-                    historyRepo.insert(
-                        CalculationHistoryItem(
-                            type = CalculationType.CASH_TALLY,
-                            formulaExpression = "Total Notes: ${state.totalNotesCount} ($activeSummary)",
-                            primaryResult = IndianVedicFormatter.formatCurrency(state.state.grandTotal),
-                            memoNote = slip
-                        )
-                    )
-                    if (autoCopySlip) {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText("Cash Tally Breakdown", slip)
-                        clipboard.setPrimaryClip(clip)
-                        Toast.makeText(context, "Saved & Breakdown Copied to Clipboard", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(context, "Cash Tally Session Saved to History", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
-
-            ActionTile(
-                icon = Icons.Outlined.ContentCopy,
-                label = "Copy",
-                iconTint = Color(0xFF7C3AED),
-                onClick = {
-                    click()
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    val clip = ClipData.newPlainText("Cash Tally Breakdown", viewModel.generateWhatsAppSlipText())
-                    clipboard.setPrimaryClip(clip)
-                    Toast.makeText(context, "Breakdown Copied to Clipboard", Toast.LENGTH_SHORT).show()
-                },
-                modifier = Modifier.weight(1f)
-            )
-
-            ActionTile(
-                icon = Icons.Outlined.CleaningServices,
-                label = "C/CE",
-                iconTint = DeleteRed,
-                onClick = {
-                    tick()
-                    viewModel.resetAll()
-                },
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        // 4. Denomination Rows (with Stepper, Count Field, and Subtotal)
+        // 3. Scrollable Content Area: Action Tiles + Denominations (Grand Total Card stays pinned at top)
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            filteredDenominations.forEach { item ->
-                androidx.compose.runtime.key(item.faceValue) {
-                    DenominationRow(
-                        item = item,
-                        onIncrement = {
-                            click()
-                            viewModel.increment(item.faceValue)
-                        },
-                        onDecrement = {
-                            click()
-                            viewModel.decrement(item.faceValue)
-                        },
-                        onCountChanged = { newCount ->
-                            viewModel.updateCount(item.faceValue, newCount)
-                        },
-                        onClear = {
-                            tick()
-                            viewModel.clearDenomination(item.faceValue)
+            // 4-Action Utility Buttons (Share | Save | Copy | C/CE)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ActionTile(
+                    icon = Icons.Outlined.Share,
+                    label = "Share",
+                    iconTint = RupeeEmeraldGreen,
+                    onClick = {
+                        click()
+                        showSlipSheet = true
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+
+                ActionTile(
+                    icon = Icons.Outlined.Save,
+                    label = "Save",
+                    iconTint = Color(0xFF2563EB),
+                    onClick = {
+                        click()
+                        val slip = viewModel.generateWhatsAppSlipText()
+                        val activeSummary = state.state.denominations.filter { it.count > 0 }
+                            .joinToString(", ") { "₹${it.faceValue}×${it.count}" }
+                        val titlePrefix = if (state.tallyTitle.isNotBlank()) "[${state.tallyTitle.trim()}] " else ""
+                        val targetSuffix = if (state.hasExpectedTarget) " | Target: ${state.expectedAmountFormatted} (${state.tallyMatchStatus.name})" else ""
+                        historyRepo.insert(
+                            CalculationHistoryItem(
+                                type = CalculationType.CASH_TALLY,
+                                formulaExpression = "${titlePrefix}Total Notes: ${state.totalNotesCount} ($activeSummary)$targetSuffix",
+                                primaryResult = IndianVedicFormatter.formatCurrency(state.state.grandTotal),
+                                memoNote = slip
+                            )
+                        )
+                        if (autoCopySlip) {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val clip = ClipData.newPlainText("Cash Tally Breakdown", slip)
+                            clipboard.setPrimaryClip(clip)
+                            Toast.makeText(context, "Saved & Breakdown Copied to Clipboard", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Cash Tally Session Saved to History", Toast.LENGTH_SHORT).show()
                         }
-                    )
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+
+                ActionTile(
+                    icon = Icons.Outlined.ContentCopy,
+                    label = "Copy",
+                    iconTint = Color(0xFF7C3AED),
+                    onClick = {
+                        click()
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val clip = ClipData.newPlainText("Cash Tally Breakdown", viewModel.generateWhatsAppSlipText())
+                        clipboard.setPrimaryClip(clip)
+                        Toast.makeText(context, "Breakdown Copied to Clipboard", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+
+                ActionTile(
+                    icon = Icons.Outlined.CleaningServices,
+                    label = "C/CE",
+                    iconTint = DeleteRed,
+                    onClick = {
+                        tick()
+                        viewModel.resetAll()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Tally Purpose & Expected Cash Card (Optional Target Matching)
+            TallyTargetCard(
+                tallyTitle = state.tallyTitle,
+                expectedAmountInput = state.expectedAmountInput,
+                onTitleChanged = { viewModel.updateTallyTitle(it) },
+                onExpectedChanged = { viewModel.updateExpectedAmountInput(it) },
+                onChipTap = { label ->
+                    click()
+                    viewModel.updateTallyTitle(label)
+                }
+            )
+
+            // Denomination Rows (with Stepper, Count Field, and Subtotal)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                filteredDenominations.forEach { item ->
+                    androidx.compose.runtime.key(item.faceValue) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            DenominationRow(
+                                item = item,
+                                enableBundleMode = enableBundleMode,
+                                onIncrement = {
+                                    click()
+                                    viewModel.increment(item.faceValue)
+                                },
+                                onDecrement = {
+                                    click()
+                                    viewModel.decrement(item.faceValue)
+                                },
+                                onCountChanged = { newCount ->
+                                    viewModel.updateCount(item.faceValue, newCount)
+                                },
+                                onClear = {
+                                    tick()
+                                    viewModel.clearDenomination(item.faceValue)
+                                },
+                                onToggleCoin = if (item.faceValue == 10 || item.faceValue == 20) {
+                                    {
+                                        tick()
+                                        viewModel.toggleCoinMode(item.faceValue)
+                                    }
+                                } else null
+                            )
+
+                            // 1-Tap Quick Gaddi Chips (Only when enabled in Settings and not a coin)
+                            if (enableBundleMode && !item.isCoin) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 82.dp, end = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    QuickBundleChip(
+                                        label = "+100 Gaddi",
+                                        modifier = Modifier.weight(1.15f),
+                                        onClick = {
+                                            click()
+                                            viewModel.updateCount(item.faceValue, item.count + 100)
+                                        }
+                                    )
+                                    QuickBundleChip(
+                                        label = "+50 Half",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            click()
+                                            viewModel.updateCount(item.faceValue, item.count + 50)
+                                        }
+                                    )
+                                    QuickBundleChip(
+                                        label = "+10",
+                                        modifier = Modifier.weight(0.75f),
+                                        onClick = {
+                                            click()
+                                            viewModel.updateCount(item.faceValue, item.count + 10)
+                                        }
+                                    )
+                                    QuickClearButton(
+                                        onClick = {
+                                            tick()
+                                            viewModel.clearDenomination(item.faceValue)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+        }
     }
 }
 
@@ -508,27 +684,81 @@ private fun ActionTile(
 }
 
 @Composable
+private fun QuickBundleChip(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colors = LocalNeumorphicColors.current
+    Box(
+        modifier = modifier
+            .height(26.dp)
+            .neumorphic(
+                shape = NeumorphicShape.CONVEX,
+                cornerRadius = 8.dp,
+                elevation = 2.dp,
+                lightShadowColor = colors.lightHighlight,
+                darkShadowColor = colors.darkShadow,
+                backgroundColor = colors.background
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            color = colors.textSecondary,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun QuickClearButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalNeumorphicColors.current
+    Box(
+        modifier = modifier
+            .size(width = 32.dp, height = 26.dp)
+            .neumorphic(
+                shape = NeumorphicShape.CONVEX,
+                cornerRadius = 8.dp,
+                elevation = 2.5.dp,
+                lightShadowColor = colors.lightHighlight,
+                darkShadowColor = colors.darkShadow,
+                backgroundColor = DeleteRed
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "C",
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Monospace,
+            color = Color(0xFFFFFDF5)
+        )
+    }
+}
+
+@Composable
 private fun DenominationRow(
     item: DenominationItem,
+    enableBundleMode: Boolean = true,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     onCountChanged: (Int) -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    onToggleCoin: (() -> Unit)? = null
 ) {
     val colors = LocalNeumorphicColors.current
     var showMenu by remember { mutableStateOf(false) }
-
-    // Indian Currency Pastel Badges
-    val (badgeBg, badgeText) = when (item.faceValue) {
-        2000 -> Color(0xFFFCE7F3) to Color(0xFFBE185D) // Soft Magenta
-        500 -> Color(0xFFD1FAE5) to Color(0xFF047857)  // Soft Sage / Emerald
-        200 -> Color(0xFFFEF3C7) to Color(0xFFB45309)  // Soft Amber / Gold
-        100 -> Color(0xFFEDE9FE) to Color(0xFF6D28D9)  // Soft Lavender
-        50 -> Color(0xFFE0F2FE) to Color(0xFF0369A1)   // Soft Sky Blue
-        20 -> Color(0xFFFFE4E6) to Color(0xFFBE123C)   // Soft Peach / Coral
-        10 -> Color(0xFFF5F5DC) to Color(0xFF78350F)   // Soft Sand / Warm Brown
-        else -> Color(0xFFF3F4F6) to Color(0xFF374151)
-    }
 
     Row(
         modifier = Modifier
@@ -537,25 +767,12 @@ private fun DenominationRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // 1. Currency Tag Pill (Left)
-        Box(
-            modifier = Modifier
-                .width(56.dp)
-                .height(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(badgeBg),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "₹${item.faceValue}",
-                fontSize = if (item.faceValue >= 1000) 12.sp else 13.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                color = badgeText,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
+        // 1. Realistic 20% Enlarged Banknote & Coin Thumbnail (Tap to toggle Note/Coin on ₹10 & ₹20)
+        BanknoteThumbnail(
+            faceValue = item.faceValue,
+            isCoin = item.isCoin,
+            onToggleCoin = onToggleCoin
+        )
 
         // 2. Decrement Button (−)
         Box(
@@ -692,6 +909,33 @@ private fun DenominationRow(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false }
             ) {
+                if (onToggleCoin != null) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(if (item.isCoin) "Switch to ₹${item.faceValue} Note" else "Switch to ₹${item.faceValue} Coin")
+                        },
+                        onClick = {
+                            showMenu = false
+                            onToggleCoin()
+                        }
+                    )
+                }
+                if (enableBundleMode && !item.isCoin) {
+                    DropdownMenuItem(
+                        text = { Text("Add 1 Bundle (+100 Pcs)") },
+                        onClick = {
+                            showMenu = false
+                            onCountChanged(item.count + 100)
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Add 10 Notes (+10 Pcs)") },
+                        onClick = {
+                            showMenu = false
+                            onCountChanged(item.count + 10)
+                        }
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text("Zero / Clear Count") },
                     onClick = {
@@ -699,6 +943,151 @@ private fun DenominationRow(
                         onClear()
                     }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TallyTargetCard(
+    tallyTitle: String,
+    expectedAmountInput: String,
+    onTitleChanged: (String) -> Unit,
+    onExpectedChanged: (String) -> Unit,
+    onChipTap: (String) -> Unit
+) {
+    val colors = LocalNeumorphicColors.current
+    val presets = listOf("Counter Closing", "Bank Deposit", "Supplier Payment", "Party Cash")
+
+    NeumorphicPlate(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 14.dp,
+        elevation = 4.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                presets.forEach { label ->
+                    val selected = tallyTitle.equals(label, ignoreCase = true)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) RupeeEmeraldGreen.copy(alpha = 0.16f) else colors.background)
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) RupeeEmeraldGreen else colors.textSecondary.copy(alpha = 0.2f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .clickable { onChipTap(label) }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontFamily = FontFamily.Monospace,
+                            color = if (selected) RupeeEmeraldGreen else colors.textSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Tally Purpose Input
+                Box(
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .height(44.dp)
+                        .neumorphic(
+                            shape = NeumorphicShape.CONCAVE,
+                            cornerRadius = 10.dp,
+                            elevation = 2.dp,
+                            lightShadowColor = colors.lightHighlight,
+                            darkShadowColor = colors.darkShadow,
+                            backgroundColor = colors.background
+                        )
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (tallyTitle.isEmpty()) {
+                        Text(
+                            text = "Tally For (e.g. Closing)",
+                            fontSize = 11.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.textSecondary.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    BasicTextField(
+                        value = tallyTitle,
+                        onValueChange = onTitleChanged,
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.textPrimary
+                        ),
+                        cursorBrush = SolidColor(RupeeEmeraldGreen),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // Expected Cash Input
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .neumorphic(
+                            shape = NeumorphicShape.CONCAVE,
+                            cornerRadius = 10.dp,
+                            elevation = 2.dp,
+                            lightShadowColor = colors.lightHighlight,
+                            darkShadowColor = colors.darkShadow,
+                            backgroundColor = colors.background
+                        )
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (expectedAmountInput.isEmpty()) {
+                        Text(
+                            text = "Target ₹",
+                            fontSize = 11.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.textSecondary.copy(alpha = 0.7f),
+                            maxLines = 1
+                        )
+                    }
+                    BasicTextField(
+                        value = expectedAmountInput,
+                        onValueChange = onExpectedChanged,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        textStyle = TextStyle(
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = RupeeEmeraldGreen
+                        ),
+                        cursorBrush = SolidColor(RupeeEmeraldGreen),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }

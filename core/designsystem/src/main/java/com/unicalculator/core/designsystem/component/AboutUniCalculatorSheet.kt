@@ -65,6 +65,7 @@ import com.unicalculator.core.model.SubscriptionStatus
 @Composable
 fun AboutUniCalculatorSheet(
     onDismiss: () -> Unit,
+    onOpenFounderDesk: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -146,12 +147,27 @@ fun AboutUniCalculatorSheet(
                     color = colors.textSecondary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
+                var tapCount by remember { mutableStateOf(0) }
+
                 Text(
                     text = "v1.0.0 Pro Edition",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    color = GstSaffronAmber
+                    color = GstSaffronAmber,
+                    modifier = Modifier.clickable {
+                        tapCount++
+                        if (tapCount >= 5) {
+                            tapCount = 0
+                            onOpenFounderDesk()
+                        } else if (tapCount >= 2) {
+                            android.widget.Toast.makeText(
+                                context,
+                                "${5 - tapCount} more taps to Founder Control Desk",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
                 )
             }
 
@@ -321,7 +337,7 @@ fun AboutUniCalculatorSheet(
                     )
                     WorkstationRow(
                         icon = Icons.Default.CurrencyRupee,
-                        title = "Cash Tally (रोकड़ खाता)",
+                        title = "Cash Tally (Rokad Khata)",
                         description = "Full RBI currency spectrum (₹500 to ₹1) & 1-tap WhatsApp closing slips."
                     )
                     WorkstationRow(

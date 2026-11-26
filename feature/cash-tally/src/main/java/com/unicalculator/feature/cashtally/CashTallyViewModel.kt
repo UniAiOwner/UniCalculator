@@ -14,10 +14,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
+enum class TallyMatchStatus {
+    NONE,
+    MATCHED,
+    SHORTAGE,
+    EXCESS
+}
+
 data class CashTallyUiState(
     val state: CashTallyState = CashTallyState(),
     val totalCashFormatted: String = "₹ 0.00",
     val totalNotesCount: Int = 0,
+    val totalCoinsCount: Int = 0,
     val totalPacketsCount: Int = 0,
     val totalBundlesCount: Int = 0,
     val looseNotesCount: Int = 0,
@@ -26,7 +34,38 @@ data class CashTallyUiState(
     val wordsText: String = "Zero Rupees Only",
     val inHindi: Boolean = false,
     val highestDenom: Int = 0,
-    val lowestDenom: Int = 0
+    val lowestDenom: Int = 0,
+    val tallyTitle: String = "",
+    val expectedAmountInput: String = "",
+    val hasExpectedTarget: Boolean = false,
+    val expectedAmountFormatted: String = "",
+    val varianceFormatted: String = "",
+    val tallyMatchStatus: TallyMatchStatus = TallyMatchStatus.NONE
+)
+
+data class CashTallySlipRow(
+    val denomLabel: String,
+    val typeLabel: String,
+    val qtyLabel: String,
+    val amountFormatted: String
+)
+
+data class CashTallySlipData(
+    val firmName: String,
+    val cashierName: String,
+    val tallyTitle: String,
+    val dateTimeFormatted: String,
+    val rows: List<CashTallySlipRow>,
+    val totalNotesCount: Int,
+    val totalCoinsCount: Int,
+    val totalPacketsCount: Int,
+    val looseNotesCount: Int,
+    val grandTotalFormatted: String,
+    val hasExpectedTarget: Boolean,
+    val expectedFormatted: String,
+    val matchStatus: TallyMatchStatus,
+    val varianceFormatted: String,
+    val amountInWords: String
 )
 
 class CashTallyViewModel : ViewModel() {
@@ -47,6 +86,43 @@ class CashTallyViewModel : ViewModel() {
 
     init {
         recalculateTotals()
+    }
+
+    fun updateTallyTitle(title: String) {
+        _uiState.update { current ->
+            current.copy(
+                tallyTitle = title,
+                state = current.state.copy(tallyTitle = title)
+            )
+        }
+    }
+
+    fun updateExpectedAmountInput(rawInput: String) {
+        val sanitized = sanitizeDecimalInput(rawInput)
+        val parsed = sanitized.toBigDecimalOrNull()?.takeIf { it > BigDecimal.ZERO }
+        _uiState.update { current ->
+            current.copy(
+                expectedAmountInput = sanitized,
+                state = current.state.copy(expectedAmount = parsed)
+            )
+        }
+        recalculateTotals()
+    }
+
+    private fun sanitizeDecimalInput(raw: String): String {
+        val sb = StringBuilder()
+        var hasDot = false
+        for (ch in raw) {
+            when {
+                ch.isDigit() -> sb.append(ch)
+                ch == '.' && !hasDot -> {
+                    if (sb.isEmpty()) sb.append('0')
+                    sb.append('.')
+                    hasDot = true
+                }
+            }
+        }
+        return sb.toString()
     }
 
     fun updateCount(faceValue: Int, newCount: Int) {
@@ -76,6 +152,16 @@ class CashTallyViewModel : ViewModel() {
         updateCount(faceValue, 0)
     }
 
+    fun toggleCoinMode(faceValue: Int) {
+        _uiState.update { current ->
+            val updated = current.state.denominations.map { item ->
+                if (item.faceValue == faceValue) item.copy(isCoin = !item.isCoin) else item
+            }
+            current.copy(state = current.state.copy(denominations = updated))
+        }
+        recalculateTotals()
+    }
+
     fun addCustomDenomination(faceValue: Int) {
         if (faceValue <= 0) return
         _uiState.update { current ->
@@ -90,11 +176,19 @@ class CashTallyViewModel : ViewModel() {
         recalculateTotals()
     }
 
-
     fun resetAll() {
         _uiState.update { current ->
             val cleared = current.state.denominations.map { it.copy(count = 0) }
-            current.copy(state = current.state.copy(denominations = cleared, customCoinsAmount = BigDecimal.ZERO))
+            current.copy(
+                tallyTitle = "",
+                expectedAmountInput = "",
+                state = current.state.copy(
+                    denominations = cleared,
+                    customCoinsAmount = BigDecimal.ZERO,
+                    tallyTitle = "",
+                    expectedAmount = null
+                )
+            )
         }
         recalculateTotals()
     }
@@ -104,36 +198,105 @@ class CashTallyViewModel : ViewModel() {
         recalculateTotals()
     }
 
-    fun generateWhatsAppSlipText(): String {
-        val state = _uiState.value.state
-        val firm = preferences?.firmName?.value?.takeIf { it.isNotBlank() } ?: state.shopName.ifBlank { "UniAi Retail Store" }
-        val cashier = preferences?.cashierName?.value?.takeIf { it.isNotBlank() } ?: "Counter Master"
-        val sb = StringBuilder()
-        sb.append("========================================\n")
-        sb.append("   🧾 ${firm.uppercase()} — CASH TALLY\n")
-        sb.append("========================================\n")
-        sb.append("📅 Date: ${java.time.LocalDate.now()} | ⏰ Time: ${java.time.LocalTime.now().toString().take(5)}\n")
-        sb.append("👤 Cashier: $cashier\n\n")
-        sb.append("DENOMINATION BREAKDOWN:\n")
-        sb.append("----------------------------------------\n")
-        state.denominations.filter { it.count > 0 }.forEach { item ->
-            sb.append("₹ %-4d x %4d = ₹ %,.2f\n".format(item.faceValue, item.count, item.subtotal.toDouble()))
+    fun buildSlipData(): CashTallySlipData {
+        val ui = _uiState.value
+        val state = ui.state
+        val firm = preferences?.firmName?.value?.trim()?.takeIf { it.isNotBlank() } ?: state.shopName.trim()
+        val cashier = preferences?.cashierName?.value?.trim().orEmpty()
+        val now = java.time.LocalDateTime.now()
+        val dtFormatted = try {
+            now.format(
+                java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy  •  hh:mm a", java.util.Locale.ENGLISH)
+            ).uppercase(java.util.Locale.ENGLISH).replace("AM", "AM").replace("PM", "PM")
+        } catch (_: Exception) {
+            "${java.time.LocalDate.now()}"
         }
+
+        val rows = state.denominations.filter { it.count > 0 }.map { item ->
+            CashTallySlipRow(
+                denomLabel = "₹ ${item.faceValue}",
+                typeLabel = if (item.isCoin) "Coin" else "Note",
+                qtyLabel = "× ${item.count}",
+                amountFormatted = IndianVedicFormatter.formatCurrency(item.subtotal)
+            )
+        }.toMutableList()
+
         if (state.customCoinsAmount.compareTo(BigDecimal.ZERO) > 0) {
-            sb.append("Coins                   = ₹ %,.2f\n".format(state.customCoinsAmount.toDouble()))
+            rows.add(
+                CashTallySlipRow(
+                    denomLabel = "Coins",
+                    typeLabel = "Misc",
+                    qtyLabel = "-",
+                    amountFormatted = IndianVedicFormatter.formatCurrency(state.customCoinsAmount)
+                )
+            )
         }
-        sb.append("----------------------------------------\n")
-        sb.append("🔢 Total Notes : ${state.totalNotesCount} Pcs\n")
-        sb.append("💰 GRAND TOTAL : ${IndianVedicFormatter.formatCurrency(state.grandTotal)}\n")
-        sb.append("----------------------------------------\n")
+
         val wordsLang = preferences?.wordsLanguage?.value ?: WordsLanguage.ENGLISH
-        val inWords = IndianCurrencyWordConverter.convert(state.grandTotal, language = wordsLang, includeRupeesSuffix = true)
-        if (inWords.isNotBlank()) {
-            sb.append("📝 IN WORDS:\n")
-            sb.append(inWords).append("\n")
+        val inWords = IndianCurrencyWordConverter.convert(
+            state.grandTotal,
+            language = wordsLang,
+            includeRupeesSuffix = true
+        )
+
+        return CashTallySlipData(
+            firmName = firm,
+            cashierName = cashier,
+            tallyTitle = state.tallyTitle.trim(),
+            dateTimeFormatted = dtFormatted,
+            rows = rows,
+            totalNotesCount = state.totalNotesCount,
+            totalCoinsCount = state.totalCoinsCount,
+            totalPacketsCount = ui.totalPacketsCount,
+            looseNotesCount = ui.looseNotesCount,
+            grandTotalFormatted = IndianVedicFormatter.formatCurrency(state.grandTotal),
+            hasExpectedTarget = ui.hasExpectedTarget,
+            expectedFormatted = ui.expectedAmountFormatted,
+            matchStatus = ui.tallyMatchStatus,
+            varianceFormatted = ui.varianceFormatted,
+            amountInWords = inWords
+        )
+    }
+
+    fun generateWhatsAppSlipText(): String {
+        val slip = buildSlipData()
+        val sb = StringBuilder()
+        if (slip.firmName.isNotBlank()) {
+            sb.append("*${slip.firmName.uppercase()}*\n")
         }
-        sb.append("========================================\n")
-        sb.append("✨ Generated via UniCalculator • UniCore Technologies")
+        sb.append("_Cash Tally • ${slip.dateTimeFormatted.replace("  •  ", ", ")}_\n")
+        if (slip.cashierName.isNotBlank()) {
+            sb.append("Cashier: ${slip.cashierName}\n")
+        }
+        if (slip.tallyTitle.isNotBlank()) {
+            sb.append("Tally For: ${slip.tallyTitle}\n")
+        }
+        if (slip.rows.isNotEmpty()) {
+            sb.append("\n")
+            slip.rows.forEach { row ->
+                val typeTag = if (row.typeLabel == "Coin") " (Coin)" else ""
+                sb.append("• ${row.denomLabel}$typeTag ${row.qtyLabel} = *${row.amountFormatted}*\n")
+            }
+        }
+        sb.append("\nNotes: *${slip.totalNotesCount}* | Coins: *${slip.totalCoinsCount}*\n")
+        sb.append("Gaddi: *${slip.totalPacketsCount}* | Loose: *${slip.looseNotesCount}*\n\n")
+        sb.append("*GRAND TOTAL: ${slip.grandTotalFormatted}*\n")
+        if (slip.hasExpectedTarget) {
+            sb.append("Target: ${slip.expectedFormatted}\n")
+            val statusLabel = when (slip.matchStatus) {
+                TallyMatchStatus.MATCHED -> "✅ *MATCHED (₹0)*"
+                TallyMatchStatus.SHORTAGE -> "⚠️ *SHORTAGE (${slip.varianceFormatted} Kam)*"
+                TallyMatchStatus.EXCESS -> "➕ *EXCESS (${slip.varianceFormatted} Zyada)*"
+                TallyMatchStatus.NONE -> ""
+            }
+            if (statusLabel.isNotEmpty()) {
+                sb.append("Status: $statusLabel\n")
+            }
+        }
+        if (slip.amountInWords.isNotBlank()) {
+            sb.append("_${slip.amountInWords}_\n")
+        }
+        sb.append("\n_Generated via UniCalculator_")
         return sb.toString()
     }
 
@@ -149,10 +312,33 @@ class CashTallyViewModel : ViewModel() {
         val totalBundles = state.denominations.sumOf { it.count / 1000 }
         val looseNotes = state.denominations.sumOf { it.count % 100 }
 
+        val expected = state.expectedAmount
+        val hasExpected = expected != null && expected > BigDecimal.ZERO
+        val matchStatus: TallyMatchStatus
+        val expectedFormatted: String
+        val varianceFormatted: String
+
+        if (expected != null && expected > BigDecimal.ZERO) {
+            expectedFormatted = IndianVedicFormatter.formatCurrency(expected)
+            val diff = total.subtract(expected)
+            val cmp = diff.compareTo(BigDecimal.ZERO)
+            matchStatus = when {
+                cmp == 0 -> TallyMatchStatus.MATCHED
+                cmp < 0 -> TallyMatchStatus.SHORTAGE
+                else -> TallyMatchStatus.EXCESS
+            }
+            varianceFormatted = IndianVedicFormatter.formatCurrency(diff.abs())
+        } else {
+            expectedFormatted = ""
+            varianceFormatted = ""
+            matchStatus = TallyMatchStatus.NONE
+        }
+
         _uiState.update {
             it.copy(
                 totalCashFormatted = IndianVedicFormatter.formatCurrency(total),
                 totalNotesCount = state.totalNotesCount,
+                totalCoinsCount = state.totalCoinsCount,
                 totalPacketsCount = totalPackets,
                 totalBundlesCount = totalBundles,
                 looseNotesCount = looseNotes,
@@ -160,7 +346,11 @@ class CashTallyViewModel : ViewModel() {
                 wordsHindiText = "",
                 wordsText = words,
                 highestDenom = highest,
-                lowestDenom = lowest
+                lowestDenom = lowest,
+                hasExpectedTarget = hasExpected,
+                expectedAmountFormatted = expectedFormatted,
+                varianceFormatted = varianceFormatted,
+                tallyMatchStatus = matchStatus
             )
         }
     }

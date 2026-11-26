@@ -2,9 +2,16 @@ package com.unicalculator.feature.tools
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.unicalculator.core.designsystem.theme.GstSaffronAmber
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,9 +51,9 @@ import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,15 +83,22 @@ import com.unicalculator.core.designsystem.component.NeumorphicIconButton
 import com.unicalculator.core.designsystem.component.NeumorphicPlate
 import com.unicalculator.core.designsystem.modifier.NeumorphicShape
 import com.unicalculator.core.designsystem.modifier.neumorphic
+import com.unicalculator.core.common.time.AppTimeProvider
 import com.unicalculator.core.designsystem.theme.LocalNeumorphicColors
 import com.unicalculator.core.designsystem.theme.RupeeEmeraldGreen
 import com.unicalculator.core.designsystem.theme.withNeonGlow
 import com.unicalculator.core.math.CommercialCalculatorEngine
+import com.unicalculator.core.math.DateTimeCalculationEngine
 import com.unicalculator.core.math.UnitConversionEngine
+import com.unicalculator.core.model.AgeCalculationResult
 import com.unicalculator.core.model.CalculationHistoryItem
 import com.unicalculator.core.model.CalculationType
+import android.content.Intent
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 enum class ToolCategory {
     DAILY_UTILITY,
@@ -1068,12 +1083,142 @@ fun LoanEmiScreen() {
         NeumorphicInput(label = "Annual Interest Rate (%)", value = interestRateText, onValueChange = { interestRateText = it }, prefix = "%")
         NeumorphicInput(label = "Tenure (Months)", value = tenureMonthsText, onValueChange = { tenureMonthsText = it })
 
+        val totalPayment = emiResult.totalPayment
+        val principalShare = if (totalPayment > BigDecimal.ZERO) {
+            (principal.toDouble() / totalPayment.toDouble()).toFloat().coerceIn(0.01f, 0.99f)
+        } else 0.5f
+        val interestShare = (1f - principalShare).coerceIn(0.01f, 0.99f)
+        val principalAngle = principalShare * 360f
+        val interestAngle = interestShare * 360f
+
         NeumorphicPlate(
             modifier = Modifier.fillMaxWidth(),
             shape = NeumorphicShape.CONVEX,
             cornerRadius = 20.dp
         ) {
-            Column(modifier = Modifier.padding(18.dp)) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Interactive Donut Chart Visualizing Principal vs Interest
+                Box(
+                    modifier = Modifier.size(130.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val strokeWidthPx = 16.dp.toPx()
+                        val arcSize = size.minDimension - strokeWidthPx
+                        val topLeftOffset = Offset(strokeWidthPx / 2f, strokeWidthPx / 2f)
+
+                        // Base Recessed Track
+                        drawArc(
+                            color = colors.darkShadow.copy(alpha = 0.20f),
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = topLeftOffset,
+                            size = Size(arcSize, arcSize),
+                            style = Stroke(width = strokeWidthPx)
+                        )
+
+                        // Principal Arc (Emerald Green)
+                        drawArc(
+                            color = RupeeEmeraldGreen,
+                            startAngle = -90f,
+                            sweepAngle = principalAngle,
+                            useCenter = false,
+                            topLeft = topLeftOffset,
+                            size = Size(arcSize, arcSize),
+                            style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+                        )
+
+                        // Interest Arc (Amber)
+                        drawArc(
+                            color = GstSaffronAmber,
+                            startAngle = -90f + principalAngle,
+                            sweepAngle = interestAngle,
+                            useCenter = false,
+                            topLeft = topLeftOffset,
+                            size = Size(arcSize, arcSize),
+                            style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "MONTHLY",
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.textSecondary
+                        )
+                        Text(
+                            text = IndianVedicFormatter.formatCurrency(emiResult.monthlyEmi, decimalPrecision = 0),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = FontFamily.Monospace,
+                            color = RupeeEmeraldGreen,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                // Legend Chips
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(RupeeEmeraldGreen)
+                        )
+                        Text(
+                            text = "Principal ${(principalShare * 100).toInt()}%",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.textPrimary
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(GstSaffronAmber)
+                        )
+                        Text(
+                            text = "Interest ${(interestShare * 100).toInt()}%",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.textPrimary
+                        )
+                    }
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    thickness = 0.8.dp,
+                    color = colors.textSecondary.copy(alpha = 0.15f)
+                )
+
                 ResultRow(label = "Monthly EMI", value = IndianVedicFormatter.formatCurrency(emiResult.monthlyEmi), isHighlight = true)
                 ResultRow(label = "Total Interest", value = IndianVedicFormatter.formatCurrency(emiResult.totalInterest))
                 ResultRow(label = "Total Amount Payable", value = IndianVedicFormatter.formatCurrency(emiResult.totalPayment))
@@ -1105,89 +1250,408 @@ fun DateAgeScreen() {
     val colors = LocalNeumorphicColors.current
     val context = LocalContext.current
     val historyRepo = remember { LocalCalculationHistoryRepository(context) }
+
+    // Live Date Awareness from AppTimeProvider
+    val today = remember { AppTimeProvider.today() }
+    val liveHeader = remember { AppTimeProvider.formatLiveHeader() }
+
     var birthYearText by remember { mutableStateOf("1998") }
     var birthMonthText by remember { mutableStateOf("8") }
     var birthDayText by remember { mutableStateOf("15") }
 
-    val currentYear = 2026
-    val currentMonth = 8
-    val currentDay = 20
+    var calculateAsOfToday by remember { mutableStateOf(true) }
+    var targetYearText by remember { mutableStateOf(today.year.toString()) }
+    var targetMonthText by remember { mutableStateOf(today.monthValue.toString()) }
+    var targetDayText by remember { mutableStateOf(today.dayOfMonth.toString()) }
 
     val bYear = birthYearText.toIntOrNull() ?: 2000
-    val bMonth = birthMonthText.toIntOrNull() ?: 1
-    val bDay = birthDayText.toIntOrNull() ?: 1
+    val bMonth = (birthMonthText.toIntOrNull() ?: 1).coerceIn(1, 12)
+    val bDay = (birthDayText.toIntOrNull() ?: 1).coerceIn(1, 31)
 
-    var ageYears = currentYear - bYear
-    var ageMonths = currentMonth - bMonth
-    var ageDays = currentDay - bDay
+    val tYear = targetYearText.toIntOrNull() ?: today.year
+    val tMonth = (targetMonthText.toIntOrNull() ?: today.monthValue).coerceIn(1, 12)
+    val tDay = (targetDayText.toIntOrNull() ?: today.dayOfMonth).coerceIn(1, 31)
 
-    if (ageDays < 0) {
-        ageMonths--
-        ageDays += 30
+    val birthDate = remember(bYear, bMonth, bDay) {
+        try {
+            LocalDate.of(bYear, bMonth, bDay.coerceAtMost(LocalDate.of(bYear, bMonth, 1).lengthOfMonth()))
+        } catch (_: Exception) {
+            LocalDate.of(2000, 1, 1)
+        }
     }
-    if (ageMonths < 0) {
-        ageYears--
-        ageMonths += 12
+
+    val asOfDate = remember(calculateAsOfToday, tYear, tMonth, tDay) {
+        if (calculateAsOfToday) today else {
+            try {
+                LocalDate.of(tYear, tMonth, tDay.coerceAtMost(LocalDate.of(tYear, tMonth, 1).lengthOfMonth()))
+            } catch (_: Exception) {
+                today
+            }
+        }
     }
 
-    val ageResultStr = "$ageYears Years, $ageMonths Months, $ageDays Days"
+    val ageResult: AgeCalculationResult = remember(birthDate, asOfDate) {
+        DateTimeCalculationEngine.calculateAge(birthDate, asOfDate)
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // 1. Live Real-Time Date & Clock Banner
+        NeumorphicPlate(
+            modifier = Modifier.fillMaxWidth(),
+            shape = NeumorphicShape.CONVEX,
+            cornerRadius = 14.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CalendarMonth,
+                        contentDescription = "Current Date",
+                        tint = RupeeEmeraldGreen,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = "LIVE SYSTEM TIME",
+                        style = TextStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.5.sp,
+                            color = colors.textSecondary,
+                            letterSpacing = 0.8.sp
+                        )
+                    )
+                }
+
+                Text(
+                    text = liveHeader,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        color = RupeeEmeraldGreen
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        // 2. Date of Birth Inputs
         Text(
-            text = "Enter Date of Birth",
-            style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textSecondary)
+            text = "Date of Birth (DOB)",
+            style = TextStyle(
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = colors.textSecondary
+            )
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(modifier = Modifier.weight(1f)) {
-                NeumorphicInput(label = "Day", value = birthDayText, onValueChange = { birthDayText = it })
+                NeumorphicInput(label = "Day (DD)", value = birthDayText, onValueChange = { birthDayText = it })
             }
             Box(modifier = Modifier.weight(1f)) {
-                NeumorphicInput(label = "Month", value = birthMonthText, onValueChange = { birthMonthText = it })
+                NeumorphicInput(label = "Month (MM)", value = birthMonthText, onValueChange = { birthMonthText = it })
             }
-            Box(modifier = Modifier.weight(1.2f)) {
-                NeumorphicInput(label = "Year", value = birthYearText, onValueChange = { birthYearText = it })
+            Box(modifier = Modifier.weight(1.3f)) {
+                NeumorphicInput(label = "Year (YYYY)", value = birthYearText, onValueChange = { birthYearText = it })
             }
         }
 
+        // 3. As of Date Mode Selector
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Calculate Age As Of",
+                style = TextStyle(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = colors.textSecondary
+                )
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NeumorphicFilterPill(
+                    title = "Today",
+                    isSelected = calculateAsOfToday,
+                    onClick = { calculateAsOfToday = true }
+                )
+                NeumorphicFilterPill(
+                    title = "Custom Date",
+                    isSelected = !calculateAsOfToday,
+                    onClick = { calculateAsOfToday = false }
+                )
+            }
+        }
+
+        if (!calculateAsOfToday) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    NeumorphicInput(label = "Day", value = targetDayText, onValueChange = { targetDayText = it })
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    NeumorphicInput(label = "Month", value = targetMonthText, onValueChange = { targetMonthText = it })
+                }
+                Box(modifier = Modifier.weight(1.3f)) {
+                    NeumorphicInput(label = "Year", value = targetYearText, onValueChange = { targetYearText = it })
+                }
+            }
+        }
+
+        // 4. Hero 3D Recessed LCD Well
         NeumorphicPlate(
             modifier = Modifier.fillMaxWidth(),
-            shape = NeumorphicShape.CONVEX,
-            cornerRadius = 20.dp
+            shape = NeumorphicShape.CONCAVE,
+            cornerRadius = 18.dp
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(text = "EXACT AGE", style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = colors.textSecondary))
-                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = ageResultStr,
-                    style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = colors.accentEmerald, textAlign = TextAlign.Center)
+                    text = "EXACT AGE",
+                    style = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.5.sp,
+                        color = colors.textSecondary,
+                        letterSpacing = 1.sp
+                    )
+                )
+
+                Text(
+                    text = "${ageResult.years} Years, ${ageResult.months} Months, ${ageResult.days} Days",
+                    style = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 20.sp,
+                        color = RupeeEmeraldGreen,
+                        textAlign = TextAlign.Center
+                    ).withNeonGlow(
+                        glowColor = RupeeEmeraldGreen,
+                        blurRadius = if (colors.isDark) 16f else 8f,
+                        glowAlpha = if (colors.isDark) 0.75f else 0.35f
+                    )
+                )
+
+                Text(
+                    text = "As of ${AppTimeProvider.formatShortDate(asOfDate)}",
+                    style = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        color = colors.textSecondary
+                    )
                 )
             }
         }
 
-        NeumorphicButton(
-            text = "💾 Save Age to History",
-            onClick = {
-                historyRepo.insert(
-                    CalculationHistoryItem(
-                        type = CalculationType.DATE_AGE,
-                        formulaExpression = "DOB: $birthDayText/$birthMonthText/$birthYearText",
-                        primaryResult = ageResultStr
-                    )
+        // 5. 4-Tile Milestone HUD (2x2 Matrix)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                AgeMetricTile(
+                    title = "🎂 Next Birthday",
+                    value = "${ageResult.nextBirthdayMonths}m ${ageResult.nextBirthdayDays}d",
+                    subtitle = ageResult.nextBirthdayDayOfWeek
                 )
-                Toast.makeText(context, "Age Saved to History", Toast.LENGTH_SHORT).show()
-            },
-            modifier = Modifier.fillMaxWidth().height(46.dp),
-            textColor = RupeeEmeraldGreen,
-            fontSize = 13
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                AgeMetricTile(
+                    title = "📅 Total Days",
+                    value = IndianVedicFormatter.formatCurrency(BigDecimal(ageResult.totalDays), decimalPrecision = 0).replace("₹ ", ""),
+                    subtitle = "${ageResult.totalWeeks} Weeks Lived"
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                AgeMetricTile(
+                    title = "🌟 Born On",
+                    value = ageResult.dayOfWeekBorn,
+                    subtitle = "Day of Birth"
+                )
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                AgeMetricTile(
+                    title = "♈ Sun Sign",
+                    value = ageResult.zodiacSign,
+                    subtitle = "Zodiac Sign"
+                )
+            }
+        }
+
+        // 6. Action Buttons: Save to History & Share Slip
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            NeumorphicButton(
+                text = "💾 Save to History",
+                onClick = {
+                    historyRepo.insert(
+                        CalculationHistoryItem(
+                            type = CalculationType.DATE_AGE,
+                            formulaExpression = "DOB: $birthDayText/$birthMonthText/$birthYearText (As of ${AppTimeProvider.formatShortDate(asOfDate)})",
+                            primaryResult = ageResult.formattedAgeString,
+                            memoNote = "Next B'day: ${ageResult.nextBirthdayMonths}m ${ageResult.nextBirthdayDays}d • ${ageResult.totalDays} Days"
+                        )
+                    )
+                    Toast.makeText(context, "Age Calculation Saved to History", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                textColor = RupeeEmeraldGreen,
+                fontSize = 12
+            )
+
+            NeumorphicButton(
+                text = "📤 Share Slip",
+                onClick = {
+                    val slip = buildString {
+                        append("🎂 *UniCalculator - Age & Date Slip*\n")
+                        append("────────────────────\n")
+                        append("📅 *Date of Birth:* ${birthDate.dayOfMonth} ${birthDate.month.name} ${birthDate.year} (${ageResult.dayOfWeekBorn})\n")
+                        append("📌 *As of Date:* ${asOfDate.dayOfMonth} ${asOfDate.month.name} ${asOfDate.year}\n")
+                        append("✨ *Exact Age:* ${ageResult.formattedAgeString}\n")
+                        append("────────────────────\n")
+                        append("🎉 *Next Birthday:* in ${ageResult.nextBirthdayMonths} Months, ${ageResult.nextBirthdayDays} Days (${ageResult.nextBirthdayDayOfWeek})\n")
+                        append("⏱ *Total Days Lived:* ${ageResult.totalDays} Days (${ageResult.totalWeeks} Weeks)\n")
+                        append("🌟 *Zodiac Sun Sign:* ${ageResult.zodiacSign}\n")
+                        append("────────────────────\n")
+                        append("Calculated via UniCalculator V2 ⚡")
+                    }
+                    val sendIntent = Intent().apply {
+                        action = Intent.ACTION_SEND
+                        putExtra(Intent.EXTRA_TEXT, slip)
+                        type = "text/plain"
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, "Share Age Calculation Slip"))
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                textColor = GstSaffronAmber,
+                fontSize = 12
+            )
+        }
+    }
+}
+
+@Composable
+private fun AgeMetricTile(
+    title: String,
+    value: String,
+    subtitle: String
+) {
+    val colors = LocalNeumorphicColors.current
+    NeumorphicPlate(
+        modifier = Modifier.fillMaxWidth(),
+        shape = NeumorphicShape.CONVEX,
+        cornerRadius = 14.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = TextStyle(
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textSecondary
+                )
+            )
+            Text(
+                text = value,
+                style = TextStyle(
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.textPrimary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = TextStyle(
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.5.sp,
+                    color = colors.textSecondary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun NeumorphicFilterPill(
+    title: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalNeumorphicColors.current
+    val activeColor = if (isSelected) RupeeEmeraldGreen else colors.textSecondary
+
+    Box(
+        modifier = Modifier
+            .height(34.dp)
+            .neumorphic(
+                shape = if (isSelected) NeumorphicShape.CONCAVE else NeumorphicShape.CONVEX,
+                cornerRadius = 10.dp,
+                elevation = if (isSelected) 2.dp else 4.dp,
+                lightShadowColor = colors.lightHighlight,
+                darkShadowColor = colors.darkShadow,
+                backgroundColor = colors.background
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = title,
+            style = TextStyle(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = activeColor
+            )
         )
     }
 }

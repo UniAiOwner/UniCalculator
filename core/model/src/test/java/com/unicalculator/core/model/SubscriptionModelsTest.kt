@@ -37,4 +37,32 @@ class SubscriptionModelsTest {
         val expired = SubscriptionStatus.TrialExpired(expiredDateFormatted = "25 Aug 2026")
         assertFalse(expired.isProOrTrialActive)
     }
+
+    @Test
+    fun testSubscriptionConfigDynamicPricesAndDefaults() {
+        val defaultConfig = SubscriptionConfig()
+        assertEquals(30, defaultConfig.trialDurationDays)
+        assertEquals("₹29", defaultConfig.getPriceForPlan(ProPlanType.MONTHLY))
+        assertEquals("₹199", defaultConfig.getPriceForPlan(ProPlanType.ANNUAL))
+        assertEquals("₹499", defaultConfig.getPriceForPlan(ProPlanType.LIFETIME))
+        assertTrue(defaultConfig.isGstProGated)
+        assertTrue(defaultConfig.isCashTallyGated)
+        assertTrue(defaultConfig.isToolsGated)
+
+        val customOfferConfig = SubscriptionConfig(
+            trialDurationDays = 7,
+            monthlyPrice = "₹19",
+            annualPrice = "₹149",
+            lifetimePrice = "₹299",
+            discountBanner = "Diwali Flat 50% Off",
+            isGstProGated = false
+        )
+        assertEquals(7, customOfferConfig.trialDurationDays)
+        assertEquals("₹19", customOfferConfig.getPriceForPlan(ProPlanType.MONTHLY))
+        assertEquals("₹149", customOfferConfig.getPriceForPlan(ProPlanType.ANNUAL))
+        assertEquals("₹299", customOfferConfig.getPriceForPlan(ProPlanType.LIFETIME))
+        assertEquals("Diwali Flat 50% Off", customOfferConfig.discountBanner)
+        assertFalse(customOfferConfig.isGstProGated)
+        assertTrue(customOfferConfig.isCashTallyGated)
+    }
 }

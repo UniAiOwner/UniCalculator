@@ -343,6 +343,7 @@ fun StandardSettingsSheet(
 
             // 5. About UniCalculator
             var showAboutSheet by remember { androidx.compose.runtime.mutableStateOf(false) }
+            var showFounderDesk by remember { androidx.compose.runtime.mutableStateOf(false) }
             NeumorphicButton(
                 text = "ℹ️ About UniCalculator",
                 onClick = { showAboutSheet = true },
@@ -352,7 +353,19 @@ fun StandardSettingsSheet(
             )
 
             if (showAboutSheet) {
-                AboutUniCalculatorSheet(onDismiss = { showAboutSheet = false })
+                AboutUniCalculatorSheet(
+                    onDismiss = { showAboutSheet = false },
+                    onOpenFounderDesk = {
+                        showAboutSheet = false
+                        showFounderDesk = true
+                    }
+                )
+            }
+
+            if (showFounderDesk) {
+                com.unicalculator.core.designsystem.component.FounderControlSheet(
+                    onDismiss = { showFounderDesk = false }
+                )
             }
 
             // 6. Clear Standard History Only

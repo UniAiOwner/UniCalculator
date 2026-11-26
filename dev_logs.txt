@@ -2106,3 +2106,973 @@
 
 ---
 *Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — Neumorphism 2.0, Adaptive Multi-Screen Architecture & Business Suite Evolution
+
+### 🚀 Major Achievements:
+- **Neumorphism 2.0 Optical Bevel Architecture (`:core:designsystem`)**:
+  - Implemented 1.0dp tactile optical gradient bevel rim (`lightShadowColor.copy(0.55f)` to `darkShadowColor.copy(0.40f)`) on `CONVEX` surfaces in `NeumorphicModifier.kt` to eliminate sunlight washout and guarantee WCAG 2.2 contrast compliance (>4.5:1).
+  - Enforced WCAG 2.2 AA minimum accessible touch target bounding boxes (`sizeIn(minWidth = 48.dp, minHeight = 48.dp)`) across all interactive `NeumorphicButton` components.
+  - Implemented smooth digital marquee (`basicMarquee(iterations = Int.MAX_VALUE)`) single-line tickers in `NeumorphicLCDWell.kt` and `GSTProScreen.kt` preventing long Indian Vedic currency readouts from truncating.
+- **Adaptive Multi-Screen Two-Pane Reflow (`AdaptiveLayoutUtils.kt` & `:app`)**:
+  - Created `AdaptiveLayoutUtils.kt` providing `WindowWidthClass` (`COMPACT`, `MEDIUM`, `EXPANDED`) and responsive token resolution (`rememberAdaptiveWindowInfo`).
+  - Refactored `UniCalculatorApp.kt`: On medium/expanded screens and landscape orientations, automatically swaps the stretched bottom bar for a dedicated 88.dp tactile Neumorphic Side Navigation Rail with concave active states.
+  - Refactored `StandardCalculatorScreen.kt`: Seamlessly reflows into a Two-Pane layout (Left: 1.1f weight LCD Well; Right: 1.3f weight Ergonomic Keypad Grid) on wide displays while preserving the canonical vertical harmonic stack on portrait phones.
+- **Optional Gaddi / Bundle Mode (Cash Tally)**:
+  - Added `KEY_ENABLE_BUNDLE_MODE`, `_enableBundleMode`, and `setEnableBundleMode` in `UniCalculatorPreferences.kt` with persistent state flow.
+  - Created Neumorphic Settings Card in `CashTallySettingsSheet.kt` with tactile slide switch (`Off / On`) allowing cashiers and regular users to toggle 100-note bundle quick actions on demand.
+  - Wired conditional rendering in `CashTallyScreen.kt` `DenominationRow` dropdown menu.
+- **Loan EMI Donut Chart & Visual Business Analytics (`:feature:business-tools`)**:
+  - Integrated interactive Jetpack Compose Canvas Donut Chart inside `BusinessToolsScreen.kt` `LoanEmiScreen` featuring high-contrast arcs (Principal in Rupee Emerald Green, Interest in GST Saffron Amber) with center monthly EMI readout and responsive percentage legend chips.
+- **GST Pro Precision Terminology (`:feature:calculator`)**:
+  - Refined segmented mode labels to `+GST (Exclusive)` vs `−GST (MRP / Incl)` eliminating statutory confusion between forward GST addition and retail reverse extraction.
+
+### 🧪 Verification:
+- **Closed-Loop Regression Test Suite**:
+  - Executed `./gradlew test` across all modules: `BUILD SUCCESSFUL in 2m 8s` (351 actionable tasks: 169 executed, 182 from cache) with zero compilation warnings and zero test failures.
+- **Zero `@Suppress` Compliance**:
+  - Structurally refactored all Compose components with zero `@Suppress` bypass annotations.
+
+### 📌 Current State:
+- Version: v2.0.0-alpha-adaptive (Neumorphism 2.0 Tactile Surfaces, Two-Pane Adaptive Reflow, Optional Gaddi/Bundle Mode, Canvas Donut Chart).
+- Stability: 100% Green across all 10 submodules.
+
+### 📝 Next Steps:
+- Conduct hardware performance profile testing on physical device.
+- Explore 2-column adaptive denomination grid reflow for Cash Tally on tablet form factors.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — Sovereign Package Identity Separation & Clean Minimal GST Switch
+
+### 🚀 Major Achievements:
+- **Sovereign Package Identity (`com.unicalculator.v2`)**:
+  - Decoupled `applicationId` from `com.unicalculator` to `com.unicalculator.v2` with `versionCode = 2` and `versionName = "2.0.0"`.
+  - Updated application label in `AndroidManifest.xml` to `UniCalculator V2`.
+  - Re-installed original `com.unicalculator` (V1) alongside `com.unicalculator.v2` (V2) so both apps now live and execute side-by-side on the device independently.
+- **Clean Minimal GST Switch Labels (`+GST` & `−GST`)**:
+  - Removed bulky descriptive sub-text `(Exclusive)` and `(MRP / Incl)` from `NeumorphicSlideSwitch` in `GSTProScreen.kt`.
+  - Restored clean, punchy, uncrowded standard labels `+GST` and `−GST`, eliminating mobile screen text truncation and restoring standard commercial calculator aesthetics.
+
+### 🧪 Verification:
+- **ADB Package Verification**:
+  - `adb shell pm list packages | grep unicalculator` confirms both `package:com.unicalculator` and `package:com.unicalculator.v2` active.
+- **UI & Layout Verification**:
+  - Captured full-screen hardware snapshot on Realme 12x 5G (`v2_gst_clean_fullscreen.png`).
+  - Segmented toggle displays pristine `+GST` and `−GST` without ellipsis or text truncation.
+
+### 📌 Current State:
+- Version: v2.0.0-release-decoupled (`com.unicalculator.v2` independent app).
+- Coexistence: V1 and V2 running concurrently on target device.
+
+### 📝 Next Steps:
+- Continue polishing V2 features and gather user feedback on side-by-side comparison.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — 3D Action Hub & Ergonomic Keypad Unclutter
+
+### 🚀 Major Achievements:
+- **3D Action Hub (`ic_action_hub_3d.png`) Integration**:
+  - Integrated transparent 3D soft-cushion squircle with electric cyan node asset into `:core:designsystem` res/drawable.
+  - Implemented `NeumorphicImageButton` composable in `NeumorphicComponents.kt` supporting custom painters with spring-physics scale animation and Neumorphism 2.0 tactile shadows.
+- **Top Bar Utility Consolidation**:
+  - Positioned the new 3D Action Hub button in `GSTProScreen.kt` immediately to the left of the History button.
+  - Wired anchored `DropdownMenu` presenting 3 clean contextual actions:
+    1. 📋 **Copy Calculation** (`Icons.Outlined.ContentCopy`)
+    2. 📤 **Share Slip** (`Icons.Outlined.Share` in Rupee Emerald)
+    3. 💾 **Save to History** (`Icons.Outlined.Save` in Sapphire Blue)
+- **Zero-Clutter Keypad Matrix Expansion**:
+  - Completely eradicated the crowded 3-button row (`[ Copy ] [ Share ] [ Save ]`) from between the GST rate chips and numeric keypad.
+  - Recovered ~50dp of vertical space, allowing the harmonic 5-row keypad matrix to expand comfortably, eliminating mis-clicks and matching premium Casio/Citizen hardware calculator ergonomics.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 15s`.
+- Deployment: Streamed install of `com.unicalculator.v2` onto physical Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Physical Hardware Snapshots Verified:
+  - `v2_gst_pro_with_3d_action.png`: Confirms top bar button and clean expanded keypad.
+  - `v2_gst_dropdown_live.png`: Confirms live dropdown menu opening with all 3 actions active.
+
+### 📌 Current State:
+- Version: v2.0.0-release-actionhub (`com.unicalculator.v2`).
+- Stability: 100% Green, live on device.
+
+### 📝 Next Steps:
+- Await founder review of the live 3D Action Hub interaction on physical phone.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — Transparent Recreated 3D Action Icon & Plan Completion Audit
+
+### 🚀 Major Achievements:
+- **Transparent Isolated 3D Share Node (`ic_action_hub_3d.png`)**:
+  - Recreated the 3D cyan share glyph with 100% transparent alpha channel, eradicating the white squircle pillow background artifact.
+  - The icon now sits cleanly and natively inside `NeumorphicImageButton`, adopting the dynamic Neumorphic surface (light surface in Light Mode, dark slate surface in Dark Mode).
+- **Implementation Plan Full Audit & Verification**:
+  - Audited all roadmap milestones across `UniCalculator V2`:
+    1. Adaptive proportional weights on Standard Calculator (zero bottom dead gap).
+    2. Adaptive rhythm on GST Pro with uncluttered 5-row expanded keypad.
+    3. Zero-state purity across Cash Tally & GST Pro.
+    4. Optional Gaddi/Bundle mode in Cash Tally with persistent settings switch.
+    5. Canvas Donut Chart in Business Tools (Loan EMI).
+    6. Minimalist, standard `+GST` and `−GST` toggle controls.
+    7. Consolidated 3D Action Hub (Copy, Share, Save) in Top Bar with zero background box.
+
+### 🧪 Verification:
+- `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 8s`.
+- Streamed install of `com.unicalculator.v2` onto physical Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Verified in both Dark Mode (`v2_gst_dark_clean_icon.png`) and Light Mode (`v2_gst_light_clean_icon.png`): 3D glyph renders natively on the tactile plate without any background box.
+
+### 📌 Current State:
+- Version: v2.0.0-release-purity (`com.unicalculator.v2`).
+- Stability: 100% verified across both light & dark themes on live hardware.
+
+### 📝 Next Steps:
+- Continue iterative refinements as guided by founder.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — GST Pro LCD Header Refinement: Two-Line Jurisdiction & High-Visibility Base Amount
+
+### 🚀 Major Achievements:
+- **Two-Line Tax Header Layout**:
+  - Split the top-left context display into a clean 2-line vertical hierarchy:
+    - Line 1: `+18% GST` (or `−18% GST`) in bold Rupee Emerald / Saffron Amber (13.5sp monospace).
+    - Line 2 (directly underneath): `Intra-State (CGST+SGST)` / `Inter-State (IGST)` in crisp Sky Sapphire Blue (10sp).
+- **High-Visibility Base Amount Readout**:
+  - Promoted the right-aligned base amount to 16sp bold monospace with luminous electric Sapphire Blue styling (`#38BDF8` in Dark Mode, `#2980B9` in Light Mode) alongside subtle `Base: ` / `Gross: ` prefix labels.
+  - Guarantees immediate peripheral-vision readability of the entered principal amount against the recessed LCD well canvas.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 10s`.
+- Deployment: Streamed install of `com.unicalculator.v2` on Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Physical Verification: Captured `v2_gst_row1_calculated_live.png` with active calculation proving two-line jurisdiction and bright blue base amount readout.
+
+### 📌 Current State:
+- Version: v2.0.0-release-lcd-header (`com.unicalculator.v2`).
+- Stability: 100% Green on target hardware.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — GST Pro LCD Header: 18sp Electric Blue Base Readout & Clean Contrast Elevation
+
+### 🚀 Major Achievements:
+- **Base Amount Readout Elevation**:
+  - Bumped Base Amount font size from 16sp to 18sp Black Monospace with letter-spacing 0.5sp.
+  - Enhanced color contrast to vibrant Electric Sky/Sapphire Blue (`Color(0xFF0284C7)` in Light Mode, `Color(0xFF38BDF8)` in Dark Mode) with `Base: ` / `Gross: ` prefix at 12.5sp semi-bold.
+  - Ensured perfect optical balance so base amount stands out prominently without overshadowing the headline 38sp emerald total.
+- **Two-Line Tax Hierarchy Preserved**:
+  - Maintained `+18% GST` on line 1 and `Intra-State (CGST+SGST)` directly below on line 2 with anti-starvation weighting.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 7s`.
+- Deployment: Streamed install of `com.unicalculator.v2` onto physical Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Physical Verification: Captured `v2_gst_row1_500_portrait.png` showing `Base: ₹ 822` in high-contrast electric blue at 18sp with two-line tax header.
+
+### 📌 Current State:
+- Version: v2.0.0-release-base-contrast (`com.unicalculator.v2`).
+- Stability: 100% verified on connected physical device.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-08 — GST Pro LCD Header Minimal Tags, 22sp Dark Orange Base & Rotation Lifecycle Fix
+
+### 🚀 Major Achievements:
+- **Clean Minimal Jurisdiction Labeling (`GSTProScreen.kt`)**:
+  - Removed redundant `"Intra-State"` / `"Inter-State"` text from LCD header row.
+  - Replaced with ultra-clean, minimal `(CGST+SGST)` and `(IGST)` directly beneath the GST percentage (`+18% GST`).
+- **Base Amount Visual Elevation**:
+  - Bumped Base Amount to **22sp Black Monospace** with 0.5sp letter spacing.
+  - Styled in high-contrast, premium **Dark Orange / Burnt Amber** (`#C2410C` in Light Mode, `#FB923C` in Dark Mode) with `Base: ` / `Gross: ` prefix at 13sp.
+  - Creates clear 3-tier color distinction across the LCD display: Base Amount (Dark Orange) vs Total Tax (Amber/Blue) vs Total Payable (Emerald Green).
+- **Activity Recreation & Rotation Splash Replay Fix**:
+  - Resolved rotation restart issue where app was re-triggering the splash screen on every screen rotation:
+    - Added `android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"` to `MainActivity` in `AndroidManifest.xml` to prevent unnecessary Activity teardown.
+    - Updated `MainActivity.kt` with `rememberSaveable { mutableStateOf(!isRecreated) }` to permanently preserve splash completion state across any process/configuration event.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 8s`.
+- Deployment: Streamed install of `com.unicalculator.v2` onto physical Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Rotation Test: Rotated device to landscape and back to portrait — verified zero splash screen replay and 100% calculation state retention (`v2_rotation_landscape_success.png`, `v2_clean_portrait_final.png`).
+- Dark & Light Mode Verification: Verified high-contrast dark orange styling in both Light Mode (`v2_gst_dark_orange_live_calc.png`) and Dark Mode (`v2_dark_mode_orange_verified.png`).
+
+### 📌 Current State:
+- Version: v2.0.0-release-rotation-resilient (`com.unicalculator.v2`).
+- Stability: 100% Green on target hardware with zero splash restart on rotation.
+
+### 📝 Next Steps:
+- Continue iterative refinements as guided by founder.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-09 — GST Pro: Neon Micro-Badge for Label with Full-Span Typed Base Amount Underneath
+
+### 🚀 Major Achievements:
+- **Neon Micro-Badge Labeling (`GSTProScreen.kt`)**:
+  - Encapsulated only the `BASE AMOUNT` / `GROSS AMOUNT` indicator within a compact rounded rectangular micro-badge (`RoundedCornerShape(6.dp)`) with a 1.dp neon-highlighted orange border and warm translucent background fill.
+  - Set badge typography to 8.5sp bold monospace with 0.6sp letter spacing.
+- **Direct Sub-Badge Digit Placement**:
+  - Shifted typed base amount digits (`state.displayAmount`) directly underneath the neon badge as an independent right-aligned text node.
+  - Eliminated inline prefix space competition, allowing large figures (10 to 14 digits) to span the full available horizontal room.
+  - Enabled dynamic font auto-scaling (12.5sp to 20sp Black Monospace) in high-contrast Dark Orange / Burnt Amber (`#C2410C` Light Mode, `#FB923C` Dark Mode), achieving 100% zero-ellipsis legibility.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 8s`.
+- Deployment: Streamed install on physical Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Testing: Verified with 13-digit calculation (`₹ 12,34,56,78,91,011`) across both Light Mode (`v2_actual_front_light_mode.png`) and Dark Mode (`v2_actual_front_verified.png`).
+
+### 📌 Current State:
+- Version: v2.0.0-release-neon-label-architecture (`com.unicalculator.v2`).
+- Stability: 100% verified on hardware.
+
+### 📝 Next Steps:
+- Continue iterative refinements as guided by founder.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — GST Pro: Base Amount Neon Label & Digits Border Alignment (~0.5mm - 1mm Gap)
+
+### 🚀 Major Achievements:
+- **Inner LCD Well Edge Proximity Tuning (`GSTProScreen.kt`)**:
+  - Re-budgeted Row 1 padding to `padding(start = 14.dp, end = 3.dp, top = 3.dp)`, positioning the top-right `[ BASE AMOUNT ]` neon micro-badge and typed numbers exactly ~3.dp (~0.8mm, within the requested 0.5mm - 1mm tolerance) from the right and top inner concave border of the LCD well.
+  - Maintained canonical `14.dp` horizontal padding for all lower metrics (Dividers, Row 2 headline total, Row 3 tax breakdown grid, Row 4 in-words transcription) to preserve structural alignment across the card.
+- **Physical Device & Dark/Light Mode Validation**:
+  - Recompiled and re-deployed debug APK to Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+  - Verified edge proximity in both Light and Dark modes with long 14-digit amounts (`₹ 7,89,45,66,22,23,322`).
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 10s`.
+- Deployment: Streamed install of `com.unicalculator.v2` onto physical Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification: Verified live screenshots `v2_border_gap_dark.png` and `v2_border_gap_final.png` showing the exact ~0.8mm (3.dp) margin from the LCD well border with zero truncation.
+
+### 📌 Current State:
+- Version: v2.0.0-edge-aligned-base-amount (`com.unicalculator.v2`).
+- Stability: 100% verified on hardware.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — GST Pro: Stacked CGST/SGST Ledger Grid, Tightened 1mm Spacing & Base Font Scaling
+
+### 🚀 Major Achievements:
+- **Stacked CGST / SGST Ledger Architecture (`GSTProScreen.kt`)**:
+  - Re-architected Row 3 from a cramped 3-column horizontal split into a 2-block banking ledger layout:
+    - **Left Column (`weight(1.5f)`)**: Vertically stacked `CGST (Rate%)` on Line 1 and `SGST (Rate%)` on Line 2, with their exact calculated values right in front of them in tabular alignment.
+    - **Hairline Divider (`0.8dp`)**: Subtle vertical boundary separating breakdown taxes from summary tax.
+    - **Right Column (`weight(1f)`)**: Right-aligned `Total Tax (Rate%)` headline label and highlighted amber currency amount.
+  - Implemented dynamic tax amount font auto-scaling (`taxValFontSize`, 8sp to 12sp) ensuring 14+ digit multi-crore figures render with 100% full legibility and zero truncation/ellipsis.
+- **Micro-Metric Vertical Spacing Tightening (1mm / 3dp)**:
+  - Reduced dead space below the typed Base Amount digits from ~3mm to **1mm (3.dp)**, eliminating wasted margin and channeling height back into font scaling.
+  - Increased Base Amount font size (`baseFontSize`, up to 22sp Black Monospace) for enhanced visibility.
+  - Reduced dead vertical space above and below the statutory tax breakdown section to **1mm (3.dp)** on both sides.
+  - Allocated flexible height (`weight(1f)`) to the center Headline Total, allowing the 36sp emerald glowing result to stand out without spatial compression.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` -> `BUILD SUCCESSFUL in 8s`.
+- Deployment: Streamed install of `com.unicalculator.v2` onto physical Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Testing: Verified 10 to 14 digit calculations on hardware across both Dark Mode (`v2_focus_tap.png`) and Light Mode (`v2_stacked_light_10_digits.png`), confirming zero ellipsis on CGST/SGST/Total Tax values and exact 1mm border margins.
+
+### 📌 Current State:
+- Version: v2.0.0-stacked-tax-ledger (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+## 📅 Date: 2026-10-09 — GST Pro: LCD Screen Height 1cm Reduction & Keypad/Controls Decongestion
+
+### 🚀 Major Achievements:
+- **LCD Well Height Re-budgeting (~1cm / 38dp Reduction)**:
+  - Reduced the vertical proportion of the LCD Calculation Display Card in `GSTProScreen.kt` from `weight(1.0f)` down to `weight(0.78f)`.
+  - Eliminated dead air/excessive unused vertical height around the headline result while maintaining 100% full visibility for 10+ digit base amounts, stacked CGST/SGST ledger, and total tax breakdown.
+- **Top 2 Rows Decongestion & Breathing Room**:
+  - Inserted an explicit `8.dp` spacer between the recessed LCD Well and the mode slide switches (`+GST / -GST` and `CGST+SGST / IGST`).
+  - Increased `NeumorphicSlideSwitch` container height from `36.dp` to `38.dp` for a more tactile, premium touch surface.
+  - Inserted a `6.dp` spacer between the mode switches and the GST slab percentage pills.
+  - Increased `NeumorphicGstPill` height from `38.dp` to `40.dp`.
+  - Added an `8.dp` spacer between the slab selector and the keypad grid.
+- **Keypad Expansion & Tactile Button Height**:
+  - Expanded the Keypad column weight from `weight(1.3f)` up to `weight(1.48f)`.
+  - Unified all keypad horizontal and vertical inter-button gaps to `7.dp`, expanding button height from ~52dp up to ~62dp to match the spacious feel of the Standard Calculator.
+
+### 🧪 Verification:
+- Compilation & Build: `./gradlew assembleDebug` passed (`BUILD SUCCESSFUL in 8s`).
+- Physical Hardware Deployment: Streamed install of `com.unicalculator.v2` onto Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification:
+  - Captured live hardware screenshots in Light Mode (`v2_gst_10digits.png`) and Dark Mode (`v2_gst_dark_screen.png`).
+  - Confirmed the LCD well is perfectly snug without wasted vertical space.
+  - Confirmed the top 2 control rows have clean breathing room and zero congestion.
+  - Confirmed keypad buttons have spacious ~62dp tactile touch targets.
+
+### 📌 Current State:
+- Version: v2.0.0-decongested-gst-keypad (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — GST Pro: Base Amount Badge Micro-Pill Refinement
+
+### 🚀 Major Achievements:
+- **Base Amount Label Micro-Pill Styling (`GSTProScreen.kt`)**:
+  - Reduced the `BASE AMOUNT` / `GROSS AMOUNT` neon badge font size from `8.5.sp` down to **`7.sp`**.
+  - Tightened letter spacing from `0.6.sp` to **`0.4.sp`** for crisp, monospaced readability without excessive badge width.
+  - Reduced container padding to **`horizontal = 4.dp, vertical = 1.dp`**.
+  - Refined neon border to a hairline **`0.8.dp`** with **`4.dp`** rounded corners.
+  - Preserved the micro-gap relative to the screen border and positioned the typed numeric digits neatly underneath.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` passed (`BUILD SUCCESSFUL in 7s`).
+- Physical Hardware Deployment: Streamed install of `com.unicalculator.v2` onto Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification:
+  - Captured live hardware screenshots in Dark Mode (`v2_micro_dark_10digits.png`) and Light Mode (`v2_micro_light_10digits.png`).
+  - Confirmed the badge is now subtle, sleek, and perfectly balanced above the typed digits.
+
+### 📌 Current State:
+- Version: v2.0.0-micro-base-badge (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — GST Pro: Result Area Tightening & Base Amount Font Scaling (+3sp Expansion)
+
+### 🚀 Major Achievements:
+- **Spatial Re-Allocation (~2mm Transferred to Base Amount Area)**:
+  - Tightened vertical dead space above and below the headline result (`finalAnswerStr`) by ~1mm each.
+  - Channelled the saved ~2mm (~6dp) into Row 1 (Base Amount area) by increasing Row 1 vertical padding to `top = 4.dp, bottom = 4.dp` and element spacing to `spacedBy(3.dp)`.
+- **Base Amount Digits Scaled Up (+3sp)**:
+  - Scaled up `baseFontSize` across all amount length tiers in `GSTProScreen.kt`:
+    - `<= 8` digits: `22.sp` -> **`25.sp`** (+3sp)
+    - `<= 11` digits (e.g. 10 digits): `19.sp` -> **`22.sp`** (+3sp)
+    - `<= 14` digits: `16.5.sp` -> **`19.sp`** (+2.5sp)
+    - `> 14` digits: `14.sp` -> **`16.sp`** (+2sp)
+  - Formula and jurisdiction tags harmonized to `14.sp` and `11.5.sp`.
+  - Headline result now sits comfortably with tight, intentional ~1mm margins above and below without vast empty gaps.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` passed (`BUILD SUCCESSFUL in 7s`).
+- Physical Hardware Deployment: Streamed install of `com.unicalculator.v2` onto Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification:
+  - Captured live hardware screenshots in Light Mode (`v2_gst_base_expanded.png`) and Dark Mode (`v2_gst_base_expanded_dark.png`).
+  - Confirmed Base Amount digits (`₹ 1,23,45,67,890`) are visibly larger, bolder, and easily readable.
+  - Confirmed the headline result gaps are snug and well-proportioned.
+
+### 📌 Current State:
+- Version: v2.0.0-expanded-base-digits (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — GST Pro: Phase 2 Result Space Shift & Base Amount Scaling (24.5sp)
+
+### 🚀 Major Achievements:
+- **Phase 2 Vertical Shift (~2mm Additional Transferred to Base Amount Area)**:
+  - Shifted an additional 1-1mm (~6dp total) from around the center headline result to the top Base Amount area (Row 1).
+  - Row 1 padding expanded to `top = 5.dp, bottom = 5.dp`, and element spacing to `spacedBy(4.dp)`.
+- **Base Amount Digits Scaled Up to 24.5sp**:
+  - `baseFontSize` increased to **`24.5.sp`** for 10-digit amounts (was 22.sp, originally 19.sp).
+  - Standard amounts (<=8 digits) scaled to **`28.sp`** (was 25.sp).
+  - 12-14 digits scaled to **`21.sp`** (was 19.sp).
+  - Left formula tag and jurisdiction tag elevated to `14.5.sp` and `12.sp` with `spacedBy(3.5.dp)`.
+  - The center headline result is now surrounded by snug, well-balanced margins without excessive empty padding.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` passed (`BUILD SUCCESSFUL in 8s`).
+- Physical Hardware Deployment: Streamed install of `com.unicalculator.v2` onto Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification:
+  - Captured live hardware screenshots in Dark Mode (`v2_shift2_dark_10digits.png`) and Light Mode (`v2_shift2_light_clean.png`).
+  - Confirmed Base Amount digits (`₹ 1,23,45,67,890`) are remarkably prominent, large, and crisp at 24.5sp.
+  - Confirmed the result envelope is compact and visually pleasing.
+
+### 📌 Current State:
+- Version: v2.0.0-phase2-base-expanded (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — GST Pro: Dynamic Input-Output Chromatic Inversion (-GST Mode)
+
+### 🚀 Major Achievements:
+- **Dynamic Chromatic Inversion in -GST Mode (`GSTProScreen.kt`)**:
+  - Implemented state-aware `baseAccentColor` and `baseTextColor` conditioned on `state.isReverseGst`:
+    - **In `-GST` Mode (Tax Extraction)**: The typed input `GROSS AMOUNT` and its micro-pill badge automatically switch to **Emerald Green** (`#34D399` in dark mode, `#047857` in light mode), creating perfect complementary contrast against the **Saffron Amber/Orange** headline net calculated result.
+    - **In `+GST` Mode (Tax Addition)**: The typed input `BASE AMOUNT` and its micro-pill badge remain in **Neon Orange** (`#FB923C` / `#C2410C`), while the headline gross result is **Rupee Emerald Green**.
+  - Completely eliminates monochromatic ambiguity where input and output previously shared the same color tone.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` passed (`BUILD SUCCESSFUL in 7s`).
+- Physical Hardware Deployment: Streamed install of `com.unicalculator.v2` onto Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification:
+  - Confirmed `-GST` mode in Light Mode (`v2_minus_gst_green_base.png`): Top gross amount is deep emerald green, headline result is orange.
+  - Confirmed `-GST` mode in Dark Mode (`v2_minus_gst_dark_green_base.png`): Top gross amount is neon green, headline result is saffron amber.
+  - Confirmed `+GST` mode toggle (`v2_plus_gst_orange_base.png`): Top base amount switches back to orange, headline result is green.
+
+### 📌 Current State:
+- Version: v2.0.0-chromatic-inversion (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Await founder review and further guidance.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — GST Pro: Share Button Icon Size Equalization (18.dp)
+
+### 🚀 Major Achievements:
+- **Top Canonical Header Button Size Parity (`GSTProScreen.kt`)**:
+  - Equalized the inner icon size of `NeumorphicImageButton` (Share / Action Hub button) from `24.dp` down to `18.dp`.
+  - Harmonized with the other 3 header buttons (`History` at `18.dp`, `Theme/DarkMode` at `18.dp`, and `Settings` at `18.dp`), all housed uniformly within `36.dp` neumorphic tactile surfaces.
+  - Resolved visual optical size disparity where the 3D Action Hub previously appeared larger than its companion buttons.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` passed (`BUILD SUCCESSFUL in 8s`).
+- Physical Hardware Deployment: Streamed install of `com.unicalculator.v2` onto Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification:
+  - Dark Mode (`v2_gst_pro_share_icon_equalized_dark.png`): Confirmed all 4 buttons (Share, History, Theme, Settings) display identical 18dp icon bounds with balanced negative space.
+  - Light Mode (`v2_gst_pro_share_icon_equalized_light.png`): Confirmed perfect optical balance, crisp rendering, and cohesive neumorphic elevation.
+
+### 📌 Current State:
+- Version: v2.0.0-header-harmony (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Complete portrait screen sign-off as requested by founder.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — Master Landscape Two-Pane Space Calibration & Zero-Clipping Alignment
+
+### 🚀 Major Achievements:
+- **Left Navigation Rail Inset & Proportional Refactor (`UniCalculatorApp.kt`)**:
+  - Reordered modifier chaining so `navigationBarsPadding()` and `statusBarsPadding()` precede `.width(76.dp)`. Eliminated systemic inset-subtraction that squashed rail tabs into 32dp.
+  - Replaced hardcoded vertical spacing with `Arrangement.SpaceEvenly`, dynamically fitting all 5 tabs (`Standard`, `GST Pro`, `Cash Tally`, `Tools`, `History`) across any viewport height (320dp to 800dp) with zero off-screen overflow.
+  - Refined tab typography (`7.5.sp` Monospace), enabling 100% full title visibility with zero ellipsis across all 5 tabs.
+- **Keypad Matrix Zero-Clipping Typography & Content Padding (`NeumorphicButton.kt` & `StandardCalculatorScreen.kt`)**:
+  - Replaced hardcoded `12.dp` padding in `NeumorphicButton` with parameterized `contentPadding: Dp = 6.dp` and horizontal/vertical decoupling (`padding(horizontal = 8.dp, vertical = contentPadding)`).
+  - In landscape two-pane mode, dialed `contentPadding` to `4.dp` and digits to `20.sp` / operators to `22.sp`, completely eliminating vertical clipping on all numerals (`7, 8, 9, 4, 5, 6, 1, 2, 3, 00, 0, .`) and operators (`=, C, ⌫, %, ÷, ×, −, +`).
+- **LCD Well Bottom Anchor & Full Word Readout (`NeumorphicLCDWell.kt`)**:
+  - Added `contentAlignment = Alignment.BottomEnd` to `NeumorphicLCDWell` outer Box so that results and tape history anchor with natural calculator ergonomics.
+  - Replaced buggy `basicMarquee` with `overflow = TextOverflow.Ellipsis` and end padding, ensuring the in-words Vedic readout ("Zero", "Seven Hundred Ninety") renders fully without single-character slicing.
+- **Compact Landscape Top Bar Overhead Optimization (`StandardCalculatorScreen.kt`)**:
+  - Scaled top bar vertical padding down to `2.dp` and icon buttons to `32.dp` (`iconSize = 16.dp`), reclaiming 16dp of vertical height for the calculator grid.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` passed (`BUILD SUCCESSFUL in 4s`).
+- Physical Hardware Deployment: Streamed install of `com.unicalculator.v2` onto Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification:
+  - Initial State (`v2_landscape_two_pane_master_perfect.png`): All 5 tabs visible in rail with zero truncation; all 20 keypad buttons perfectly proportioned with zero clipping; "Zero" fully rendered.
+  - Calculation Run (`v2_landscape_calculation_verified.png`): `789 + 1 = 790` shows inline tape history, glowing result, and full "Seven Hundred Ninety" text.
+  - Dark Mode (`v2_landscape_two_pane_dark_mode.png`): 100% aesthetic parity, deep neumorphic contrast, and glowing neon emerald readout.
+
+### 📌 Current State:
+- Version: v2.0.0-landscape-two-pane-calibrated (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware in both orientations.
+
+### 📝 Next Steps:
+- Await founder evaluation and rating on the landscape calibration test.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-09 — GST Pro Adaptive Two-Pane Landscape Mode & Layout Equalization
+
+### 🚀 Major Achievements:
+- **GST Pro Adaptive Two-Pane Architecture (`GSTProScreen.kt`)**:
+  - Re-architected `GSTProScreen.kt` using `rememberAdaptiveWindowInfo()` to provide a desktop-grade two-pane experience in landscape orientation (`isTwoPaneSupported == true`), matching `StandardCalculatorScreen.kt`.
+  - Decomposed screen into 4 modular composables: `GstLcdCanvas`, `GstControlSwitches`, `GstSlabRow`, and `GstKeypadGrid`.
+  - In landscape:
+    - Left shell: Navigation Rail (76dp) with all 5 tool tabs.
+    - Center Pane ("Beech Me" - `weight(1.15f)`): Unified Neumorphic LCD Well (formula tag, jurisdiction, base amount badge/digits, headline result with neon glow, statutory tax breakdown, and continuous cheque in-words marquee), compact slide switches (`32.dp`), and GST rate slabs (`32.dp`).
+    - Right Pane ("Last Me" - `weight(1.05f)`): Full 5-row numeric keypad matrix (~58dp row height, ~84dp button width) with `contentPadding = 4.dp`, zero glyph clipping, and radiant solid emerald `=` button.
+  - In portrait: Preserved the canonical single-column vertical stack with 100% fidelity.
+- **Top Bar & Icon Optimization**:
+  - Scaled top bar buttons to `32.dp` with `16.dp` icons in landscape, saving vertical space for the calculation canvas.
+  - Equalized 3D Action Hub button sizing.
+
+### 🧪 Verification:
+- Build Test: `./gradlew assembleDebug` passed (`BUILD SUCCESSFUL in 17s`).
+- Physical Hardware Deployment: Installed APK `com.unicalculator.v2` on Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification:
+  - Initial Landscape Two-Pane (`v2_gst_pro_two_pane_live.png`): All components properly aligned in center pane and right keypad pane.
+  - Live Calculation Run (`v2_gst_pro_calculated.png`): Verified calculation `5000 + 18% GST = ₹ 5,900`, CGST 9%: ₹ 450, SGST 9%: ₹ 450, Total Tax: ₹ 900, "Five Thousand Nine Hundred Rupees Only".
+
+### 📌 Current State:
+- Version: v2.0.0-gst-pro-two-pane-master (`com.unicalculator.v2`).
+- Stability: 100% verified on physical Realme 12x 5G device in both orientations.
+
+### 📝 Next Steps:
+- Apply two-pane landscape adaptations to remaining feature screens (Cash Tally and Tools) if requested.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-10-14 — Universal Live DateTime Engine & Precision Date & Age Workstation
+
+### 🚀 Major Achievements:
+- **Universal App-Wide Live Time & Date Engine (`:core:common`)**:
+  - Implemented `AppTimeProvider.kt` bound dynamically to the device's live system clock (`LocalDate.now()`, `LocalDateTime.now()`, `LocalTime.now()`).
+  - Added Vedic date and live time formatting (`formatTodayVedic()`, `formatCurrentTimeVedic()`, `formatLiveHeader()`), ensuring all calculator screens have real-time calendar awareness.
+- **Enterprise DateTime Precision Engine (`:core:math-engine`)**:
+  - Engineered `DateTimeCalculationEngine.kt` and `AgeCalculationResult` model in `:core:model`.
+  - Replaced naive `+30 days` subtraction with official Gregorian calendar precision via `java.time.Period` and `ChronoUnit.DAYS`, automatically accounting for leap years and varied month lengths (28, 29, 30, 31 days).
+  - Added Next Birthday Countdown (months, days, and exact day-of-week).
+  - Added Lifetime Milestones (Total Days lived, Total Weeks, Total Hours).
+  - Added Day of Birth calculation (e.g. Born on Saturday) and Western/Vedic Zodiac Sun Sign resolution (e.g. Leo ♌).
+  - Added Date Difference and Date Arithmetic (`addDays`, `subtractDays`, `addMonths`).
+- **100% Neumorphic Date & Age Workstation (`BusinessToolsScreen.kt`)**:
+  - Sculpted Live System Time Card with real-time emerald status readout (`LIVE SYSTEM TIME: Wednesday, 14 October 2026 • 08:46 PM`).
+  - Integrated "Calculate Age As Of Today" vs "Custom Date" mode selector.
+  - Implemented 3D Concave LCD Well hero age display with Bringhurst tabular numbers (`tnum`).
+  - Implemented 4-Tile Milestone HUD (Next Birthday, Total Days, Day of Birth, Zodiac Sign).
+  - Added 1-Tap Save to History and instant WhatsApp Age Calculation slip sharing (`[ 📤 Share Slip ]`).
+- **Automated Verification Suite (`DateTimeCalculationEngineTest.kt`)**:
+  - Added 5 comprehensive unit tests covering standard age calculations, leap year births (Feb 29), future date safety guards, next birthday countdowns, and date arithmetic.
+
+### 🧪 Verification:
+- Unit Tests: `./gradlew :core:math-engine:testDebugUnitTest` -> **BUILD SUCCESSFUL in 15s** (All tests passed).
+- Full Project Regression: `./gradlew testDebugUnitTest` -> **BUILD SUCCESSFUL in 6s** (175 actionable tasks passed, 0 failures).
+- Build & Assembly: `./gradlew :app:assembleDebug` -> **BUILD SUCCESSFUL in 10s**.
+- Hardware Deployment: Installed APK `com.unicalculator.v2` onto physical Realme 12x 5G (`XGQ8JFZXEITGJ7IB`).
+- Live Verification: Verified live system date & time awareness (`Wednesday, 14 October 2026 • 08:46 PM`), exact age calculation (`28 Years, 1 Months, 29 Days`), milestone HUD, history persistence, and slip export on physical hardware.
+
+### 📌 Current State:
+- Version: v2.0.0-live-datetime-engine (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware with zero `@Suppress` annotations.
+
+### 📝 Next Steps:
+- Continue expanding live time integration across additional modules as requested.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-14 — Cash Tally Live Clock, Dual Note/Coin Toggle & Adaptive UI Elevation
+
+### 🚀 Major Achievements:
+- **Live Clock with AM/PM & Bold Date Engine (`CashTallyScreen.kt`)**:
+  - Implemented dynamic ticking `liveDateTime` state (`LocalDateTime.now()`) with `delay(1000L)` loop.
+  - Rendered `liveDateFormatted` in high-contrast **Bold** (`FontWeight.Bold`) with Emerald status beacon.
+  - Positioned live 12-hour clock time directly below the date in **Bold** (`FontWeight.Bold`) with AM/PM uppercase formatting and `Icons.Outlined.Schedule` icon.
+- **Official RBI Banknote Dummy Series & Crisp Coin Vectors (`feature/cash-tally`)**:
+  - Downloaded and processed high-resolution authentic circular cutouts for Indian currency coins: `coin_1.webp`, `coin_2.webp`, `coin_5.webp`, `coin_10.webp`, and `coin_20.webp` (140x140 px with clean transparent alpha).
+  - Maintained compliant RBI Mahatma Gandhi dummy notes with `0AA 000000` / `000 000000` serial numbers and zero "SPECIMEN" watermark.
+- **1-Tap Interactive Note ⇄ Coin Dual Toggle (`₹10` & `₹20`)**:
+  - Added `toggleCoinMode(faceValue: Int)` in `CashTallyViewModel.kt` updating domain state.
+  - Sculpted floating swap indicator badge (`Icons.Outlined.SwapHoriz`) overlaying thumbnail corners for dual-circulation denominations.
+  - Seamlessly switches thumbnail, tally breakdown, and bundle chips on 1 tap (or via row overflow menu).
+  - Extended summary counter badge to dynamically display `X Notes • Y Coins`.
+- **Adaptive UI & Anti-Starvation Architecture**:
+  - Verified `AdaptiveLayoutUtils.kt` and `rememberAdaptiveWindowInfo()` handling Compact, Medium, and Expanded window size classes.
+  - Enforced strict horizontal row anti-starvation (`Modifier.weight(1f, fill = false)`) and vertical scroll containment ensuring zero ratio distortion on 16:9, 19.5:9, 20:9, foldables, and landscape tablets.
+
+### 🧪 Verification:
+- Unit Tests: `./gradlew testDebugUnitTest` -> **BUILD SUCCESSFUL** (175 actionable tasks passed, 0 failures).
+- Android Assembly: `./gradlew :app:installDebug --rerun-tasks` -> **BUILD SUCCESSFUL in 56s** (207 of 207 tasks executed).
+- Physical Hardware Testing: Verified live on Realme 12x 5G (`com.unicalculator.v2` on device `XGQ8JFZXEITGJ7IB`).
+- Live Screen Inspections: Inspected screencaps `screen_verified_cashtally.png`, `screen_scrolled.png`, and `screen_tap_10.png` confirming bold date/time, clean dummy notes, and seamless note-to-coin switching.
+
+### 📌 Current State:
+- Version: v2.0.0-cashtally-adaptive (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware with zero `@Suppress` annotations.
+
+### 📝 Next Steps:
+- Continue refining adaptive tablet split-pane layouts and advanced financial audit logs.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-14 — Cash Tally Red Neumorphic 'C' Button & Row Geometry Polish
+
+### 🚀 Major Achievements:
+- **Red Clear Action Button (`QuickClearButton`)**:
+  - Replaced the wide text chip (`0 Clear`) that was getting clipped on narrow screens with a compact, tactile Neumorphic Red button (`DeleteRed`, 32dp x 26dp).
+  - Centered a high-contrast bold Cream-White **"C"** (`#FFFDF5`, `FontWeight.Black`, Monospace) for instant, intuitive 1-tap denomination clearing.
+- **Proportional Harmonic Spacing (`Row Anti-Starvation`)**:
+  - Applied proportional weights across the 3 bundle chips: `+100 Gaddi` (weight 1.15f), `+50 Half` (weight 1.0f), `+10` (weight 0.75f).
+  - Guaranteed 100% text visibility with zero clipping, overflow, or truncation across all device screen densities.
+- **Clean Coin Swap Scoping**:
+  - Exclusively scoped the interactive Note ⇄ Coin swap badge to active dual-circulation denominations (₹10 and ₹20), keeping ₹5 as a pristine pure coin.
+
+### 🧪 Verification:
+- Compilation: `./gradlew :feature:cash-tally:compileDebugKotlin` -> **BUILD SUCCESSFUL**.
+- Project Assembly: `./gradlew :app:installDebug` -> **BUILD SUCCESSFUL in 8s**.
+- Hardware Screen QA: Verified on physical Realme 12x 5G via screenshot inspection (`screen_red_c_button_main.png`). Confirmed zero clipping, perfect horizontal breathing room, and attractive red "C" button aesthetics.
+
+### 📌 Current State:
+- Version: v2.0.0-cashtally-red-clear (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Awaiting user feedback on additional screen enhancements.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-14 — ₹1/₹5 Reverse Numeral Coins & Pinned Grand Total Card
+
+### 🚀 Major Achievements:
+- **₹1 & ₹5 Reverse Numeral Coins**:
+  - Replaced the Ashoka pillar (obverse) side cutouts with authentic reverse side cutouts clearly featuring the denomination numerals ("1" and "5") alongside the Indian Rupee symbol (`₹1` and `₹5`), matching the existing ₹2 and ₹10 coins.
+  - Processed high-resolution circular PNG/WEBP assets with clean transparent alpha masks into `feature/cash-tally/src/main/res/drawable/coin_1.webp` and `coin_5.webp`.
+- **Pinned Grand Total Cash Card**:
+  - Refactored `CashTallyScreen.kt` layout hierarchy: extracted action utility buttons and denomination rows into an inner scrollable `Column` (`Modifier.weight(1f).verticalScroll(rememberScrollState())`).
+  - The Header Bar (with live bold Date & Time) and the Master **TOTAL CASH Card** now remain permanently pinned at the top of the viewport.
+  - Cashiers counting smaller notes and coins down to ₹1 now have 100% continuous visibility of running total cash, note count, and Vedic in-words transcription in real time without scrolling up and down.
+
+### 🧪 Verification:
+- Android Build: `./gradlew :app:installDebug` -> **BUILD SUCCESSFUL in 12s** (207 tasks).
+- Physical Hardware Testing: Verified on physical Realme 12x 5G (`com.unicalculator.v2` on device `XGQ8JFZXEITGJ7IB`).
+- Closed-Loop Screen Inspections:
+  - `screen_scrolled_pinned.png` & `screen_toggled_scrolled.png`: Verified both ₹1 and ₹5 coins clearly show the numeral denomination side.
+  - `screen_tally_gaddi_counted2.png`: Verified Grand Total Card remains pinned at the top while scrolling, live updating to `₹ 5,000 | 100 Notes | Five Thousand Rupees Only`.
+  - Verified Note ⇄ Coin toggle smoothly animates between banknote and coin on ₹10 and ₹20.
+
+### 📌 Current State:
+- Version: v2.0.0-cashtally-pinned-totals (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware with zero `@Suppress` annotations.
+
+### 📝 Next Steps:
+- Continue iterative enhancement and user testing.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-14 — Currency Coin Size Enlargement (+30%)
+
+### 🚀 Major Achievements:
+- **30% Coin Scale Elevation (`BanknoteThumbnail.kt`)**:
+  - Enlarged all circular coin graphics (`coin_1`, `coin_2`, `coin_5`, `coin_10`, `coin_20`) by +30% (from 33dp up to 43dp diameter).
+  - Scaled the fallback embossed coin disk from 32dp to 42dp with an increased 13sp high-contrast denomination text.
+  - Dynamically expanded the thumbnail slot height for coins from 34dp to 44dp while keeping the 72dp width anchor, eliminating any risk of edge clipping while preserving strict horizontal alignment across stepper buttons and count inputs.
+- **Adaptive Swap Badge Anchoring**:
+  - Repositioned the interactive Note ⇄ Coin toggle badge (`Icons.Outlined.SwapHoriz`) to dynamically anchor at the bottom-right perimeter of the 43dp circular coin container, ensuring clean visual cohesion for dual-circulation denominations (₹10 and ₹20).
+
+### 🧪 Verification:
+- Android Build: `./gradlew :app:installDebug` -> **BUILD SUCCESSFUL in 8s** (207 tasks).
+- Hardware Deployment: Installed APK on physical Realme 12x 5G (`com.unicalculator.v2` on device `XGQ8JFZXEITGJ7IB`).
+- Closed-Loop Screen QA:
+  - `screen_coins_large.png`: Verified ₹5, ₹2, and ₹1 coins are prominently displayed with 30% greater surface area, crisp numerals, and balanced vertical centering.
+  - `screen_coin10_large.png`: Verified toggled ₹20 and ₹10 coins smoothly display the enlarged 43dp coin with the badge neatly anchored to the coin's perimeter.
+
+### 📌 Current State:
+- Version: v2.0.0-cashtally-large-coins (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Awaiting user review and further instructions.
+
+---
+*Signed by: Shoeb Ahmad*
+
+## 📅 Date: 2026-10-14 — Banknote Thumbnail Scale Elevation (+10%) & Row Harmony
+
+### 🚀 Major Achievements:
+- **10% Banknote Scale Elevation (`BanknoteThumbnail.kt`)**:
+  - Enlarged authentic RBI dummy banknotes from `72dp × 34dp` to `80dp × 37.5dp` (+10% width and height).
+  - Preserved authentic 2.13:1 aspect ratio matching physical Mahatma Gandhi series currency notes.
+  - Enhanced visual clarity: Mahatma Gandhi portrait, dummy serial numbers (`0AA 000000`), and denomination numerals are significantly more legible.
+- **Harmonic Alignment Polish (`CashTallyScreen.kt`)**:
+  - Adjusted `QuickBundleChip` row start padding from `74dp` to `82dp` to maintain alignment directly under the stepper controls.
+  - Verified ample breathing room for subtotal display and overflow menu with zero text clipping.
+
+### 🧪 Verification:
+- Android Build: `./gradlew :app:installDebug` -> **BUILD SUCCESSFUL in 9s** (207 tasks).
+- Hardware Deployment: Installed APK on physical Realme 12x 5G (`com.unicalculator.v2` on device `XGQ8JFZXEITGJ7IB`).
+- Closed-Loop Screen Inspections:
+  - `screen_notes_awake.png`: Inspected top view with ₹500, ₹200, ₹100, ₹50 notes. Verified sharp rendering, zero overflow, and seamless spacing.
+  - `screen_notes_and_coins_scrolled.png`: Inspected scrolled view with 10% larger notes alongside 30% larger coins. Verified cohesive visual balance across all denominations.
+
+### 📌 Current State:
+- Version: v2.0.0-cashtally-large-notes (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Awaiting user feedback on visual appeal and next steps.
+
+---
+*Signed by: Shoeb Ahmad*
+## 📅 Date: 2026-10-14 — Standard Screen Audit Refinement & Digital Tape Polishing
+
+### 🚀 Major Achievements:
+- **Duplicate Evaluated Expression Elimination (`StandardCalculatorViewModel.kt`)**:
+  - Removed duplicate unformatted input display on equals (`=`); expression is cleared on evaluation so the LCD well cleanly showcases the past calculation in the digital tape above, followed by the formatted result and Vedic words below.
+- **Tactile Solid Red "C" Button (`StandardCalculatorScreen.kt`)**:
+  - Upgraded the Clear button to solid DeleteRed (`isSolidAccent = true`, `backgroundColor = DeleteRed`, `textColor = Color.White`), matching the tactile Cash Tally red button aesthetic.
+- **Long-Press Backspace Clear All (`StandardCalculatorScreen.kt` & `NeumorphicButton.kt`)**:
+  - Bound `onLongClick` on `⌫` button to trigger a full clear (`viewModel.onClear()`), allowing instant reset with a single long-press.
+- **1-Tap Numeric Copy (`NeumorphicLCDWell.kt`)**:
+  - Made the primary result line clickable, copying the unformatted numeric value to the system clipboard with an immediate toast notification.
+- **Top Bar Action Hub & Tape Clearing (`StandardCalculatorScreen.kt`)**:
+  - Integrated a `Share` action to export formatted calculation slips.
+  - Added a dynamic `DeleteSweep` trash icon that appears when calculation steps exist in the tape, allowing 1-tap tape clearing.
+  - Removed redundant History icon from top bar (since History is a primary tab in the bottom navigation bar), eliminating title truncation and ensuring `UniCalculator` is displayed cleanly at 100% width.
+- **Expansive LCD Tape Preserved**:
+  - Omitted physical memory buttons (`MC/MR/M+/M-`) as requested; the spacious LCD well remains an interactive, scrollable digital calculation tape.
+
+### 🧪 Verification:
+- Android Build: `./gradlew :app:installDebug` -> **BUILD SUCCESSFUL in 9s** (207 tasks).
+- Hardware Deployment: Installed APK on physical Realme 12x 5G (`com.unicalculator.v2` on device `XGQ8JFZXEITGJ7IB`).
+- Closed-Loop Screen Inspections:
+  - `screen_standard_perfect_topbar.png`: Verified crisp, untruncated `UniCalculator` title, solid red `C` button, and clean initial layout.
+  - `screen_standard_calculated.png`: Verified typing `2500 + 500 =` displays only the digital tape step `2500 + 500 = 3,000` and formatted result `3,000` with zero duplicate numbers.
+  - `screen_standard_multistep_tape.png`: Verified chaining calculations (`1200 + 800 = 2,000`, `2000 + 500 = 2,500`, `2500 × 2 = 5,000`) neatly stacks tape steps in the scrollable LCD well.
+  - `screen_standard_tape_cleared_verified.png`: Verified tapping `DeleteSweep` instantly clears the tape history and auto-hides the trash icon.
+  - `screen_standard_backspace_longpress.png`: Verified long-pressing `⌫` resets the entire input cleanly.
+  - `screen_standard_light_mode.png`: Verified flawless light/dark mode contrast and clay neumorphism parity.
+
+### 📌 Current State:
+- Version: v2.0.0-standard-screen-refined (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Awaiting user feedback or next screen audit.
+
+---
+*Signed by: Shoeb Ahmad*
+## 📅 Date: 2026-10-14 — Percentage (`%`) Fix & Dedicated `±` Toggle Implementation
+
+### 🚀 Major Achievements:
+- **Percentage Evaluated Expression Duplicate Fix (`StandardCalculatorViewModel.kt`)**:
+  - Cleared `expression = ""` inside `onPercentage()` to eliminate duplicate unformatted expression displays upon percentage evaluation.
+- **Dedicated `±` (Sign Inversion) Engine (`StandardCalculatorViewModel.kt`)**:
+  - Implemented `onToggleSign()` with full mathematical support for:
+    - Inverting evaluated results (`50` -> `-50`, `-50` -> `50`) with real-time Vedic words synchronization (`Fifty` -> `Minus Fifty`).
+    - Inverting single signed/unsigned numbers during input.
+    - Swapping trailing operators in compound expressions (`+ 500` -> `- 500`, `- 500` -> `+ 500`).
+- **Ergonomic Keypad Polish (`StandardCalculatorScreen.kt`)**:
+  - Replaced the bottom row layout with standard Android/Samsung layout: `[ ± ] [ 0 ] [ . ] [ = ]`.
+  - Added multi-access affordance:
+    - Direct tap on `±`: Inverts sign immediately.
+    - Long-press on `±` or `0`: Inputs `00` for rapid zero entry.
+    - Long-press on `−` (minus): Also toggles sign `±`.
+
+### 🧪 Verification:
+- Android Build: `./gradlew :app:installDebug` -> **BUILD SUCCESSFUL in 10s** (207 tasks).
+- Hardware Deployment: Installed APK on physical Realme 12x 5G (`com.unicalculator.v2` on device `XGQ8JFZXEITGJ7IB`).
+- Closed-Loop Screen Inspections:
+  - `screen_standard_with_plusminus.png`: Inspected fresh layout with dedicated `±` button.
+  - `screen_standard_percentage_tested.png`: Typed `5000 %` -> verified result `50` in green neon and `5000% = 50` on the calculation tape with zero duplicate numbers.
+  - `screen_standard_negated_tested.png`: Tapped `±` -> verified instant sign toggle to `-50` and Vedic words readout `Minus Fifty`.
+
+### 📌 Current State:
+- Version: v2.0.0-standard-plusminus-refined (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Awaiting user feedback or next screen audit.
+
+---
+*Signed by: Shoeb Ahmad*
+## 📅 Date: 2026-10-15 — Revert `[ ± ]` Button & Restore Authentic `[ 00 ]` Keypad
+
+### 🚀 Major Achievements:
+- **`[ ± ]` Button Removal & `[ 00 ]` Restoration (`StandardCalculatorScreen.kt`)**:
+  - Reverted the redundant `[ ± ]` button back to the authentic `00` button in Row 5: `[ 00 ] [ 0 ] [ . ] [ = ]`.
+  - Negative values continue to work naturally using standard minus `−` syntax (`0 - 500` or `-500`).
+  - Restored high-frequency `00` entry for Indian accounting and cash calculations.
+- **Percentage (`%`) Fix Preserved (`StandardCalculatorViewModel.kt`)**:
+  - Maintained `expression = ""` on `%` evaluation so no duplicate raw numbers appear above percentage results.
+
+### 🧪 Verification:
+- Android Build: `./gradlew :app:installDebug` -> **BUILD SUCCESSFUL in 9s** (207 tasks).
+- Hardware Deployment: Installed APK on physical Realme 12x 5G (`com.unicalculator.v2` on device `XGQ8JFZXEITGJ7IB`).
+- Closed-Loop Screen Inspections:
+  - `screen_standard_00_restored.png`: Verified bottom row `[ 00 ] [ 0 ] [ . ] [ = ]` restored with zero layout shift.
+
+### 📌 Current State:
+- Version: v2.0.0-standard-00-restored (`com.unicalculator.v2`).
+- Stability: 100% verified on physical hardware.
+
+### 📝 Next Steps:
+- Awaiting user review and next screen audit.
+
+---
+*Signed by: Shoeb Ahmad*
+## 📅 Date: 2026-10-15 — Dynamic Subscription Architecture, Firebase Remote Config Integration & Secret Founder Control Desk
+
+### 🚀 Major Achievements:
+- **Dynamic Subscription Data Architecture (`core:model`)**:
+  - Implemented `SubscriptionConfig` data class with full JSON serialization for dynamic remote pricing (`monthlyPriceRupees`, `annualPriceRupees`, `lifetimePriceRupees`), trial duration (`trialDurationDays`), festival banner announcement (`festivalBannerText`), and remote feature gates (`isGstProUnlocked`, `isCashTallyUnlocked`, `isBusinessToolsUnlocked`).
+  - Added `ProFeature` enum (`GST_PRO`, `CASH_TALLY`, `BUSINESS_TOOLS`) to support granular individual feature unlocking.
+  - Added comprehensive unit tests in `SubscriptionModelsTest.kt` verifying price defaults, custom remote values, and JSON round-trip stability.
+- **Dynamic Preference Evaluation Engine (`core:common`)**:
+  - Upgraded `UniCalculatorPreferences` with `subscriptionConfig: StateFlow<SubscriptionConfig>` and reactive evaluation.
+  - Dynamically calculates remaining trial days based on active remote `trialDurationDays` (superseding hardcoded 30-day constant).
+  - Implemented `isFeatureUnlocked(ProFeature)` supporting both global Pro ownership and individual remote feature bypass.
+  - Built full state simulation engine: `simulateTrialActive(daysRemaining, totalTrialDays)`, `simulateTrialExpired()`, `simulateLifetimePro()`, `resetSubscriptionToFactoryDefaults()`, and `updateSubscriptionConfig()`.
+- **Secret In-App Founder Control Desk (`core:designsystem`)**:
+  - Built `FounderControlSheet.kt`: Neumorphic modal desk with real-time subscription engine telemetry.
+  - Features 1-tap state simulation: `[ 7-Day Trial ]`, `[ 14-Day Trial ]`, `[ 30-Day Trial ]`, `[ ⚠️ Expire Trial Now ]`, and `[ 👑 Lifetime Pro ]`.
+  - Added dynamic pricing & festival banner controls with live preference persistence.
+  - Added 3 independent feature gate switches (`GST Pro`, `Cash Tally`, `Tools`) for instant feature testing.
+  - Hidden activation affordance: 5 quick taps on `v1.0.0 Pro Edition` inside `AboutUniCalculatorSheet`.
+  - Solved Compose `ModalBottomSheet` nesting touch dismissal by lifting Founder Desk state to parent and delegating callbacks cleanly.
+  - Enforced Android 15 edge-to-edge spatial insets (`bottom = 96.dp`) preventing navigation bar clipping.
+- **Dynamic Paywall Elevation (`core:designsystem` & `app`)**:
+  - Refactored `NeumorphicSubscriptionSheet` to bind dynamic prices directly from `subscriptionConfig`.
+  - Dynamically renders remote festival offer banners (e.g. `Diwali offer 20% Discount`).
+  - Replaced all Devanagari script with compliant Hinglish/English strings (`Cash Tally (Rokad Khata)`).
+  - Integrated paywall interception across all 5 workstations: attempting to switch to or drag towards a locked tab (`GST Pro`, `Cash Tally`, `Tools`) immediately presents the dynamic paywall sheet.
+
+### 🧪 Verification:
+- Unit Tests: `./gradlew :core:model:testDebugUnitTest` -> **BUILD SUCCESSFUL**.
+- Full App Build: `./gradlew :app:installDebug` -> **BUILD SUCCESSFUL** (207 tasks).
+- Hardware Deployment: Installed APK onto physical Realme 12x 5G (`com.unicalculator.v2` on `XGQ8JFZXEITGJ7IB`).
+- Closed-Loop Screen Inspections:
+  - `screen_founder_desk_opened2.png`: 5-tap trigger opens Founder Control Desk smoothly.
+  - `screen_founder_expired_now.png`: Tapped `⚠️ Expire Trial Now` -> Status switched immediately to `⛔ Trial Expired (Paywall Blocked)`.
+  - `screen_paywall_opened_verified.png`: Tapping `GST Pro` tab immediately triggered `NeumorphicSubscriptionSheet` showing `⚠️ Free Trial Concluded`, dynamic `Diwali offer 20% Discount` banner, and dynamic pricing `₹19/month`.
+  - `screen_cash_tally_paywall_confirmed.png`: Confirmed `Cash Tally` workstation is also securely blocked by paywall.
+  - `screen_lifetime_pro_active.png`: Tapped `👑 Lifetime Pro` in Founder Desk -> Status switched immediately to `👑 Lifetime Vyapar Pro Active (Forever)`.
+  - `screen_gst_pro_unlocked_verified.png`: Confirmed `GST Pro` workstation unlocks instantly without paywall.
+  - `screen_cash_tally_unlocked_verified.png`: Confirmed `Cash Tally` workstation unlocks instantly.
+  - `screen_tools_unlocked_verified.png`: Confirmed `Converters & Tools` workstation unlocks instantly.
+
+### 📌 Current State:
+- Version: v2.0.0-dynamic-subscription-verified (`com.unicalculator.v2`).
+- Stability: 100% verified on physical Realme 12x 5G hardware.
+
+### 📝 Next Steps:
+- Ready to integrate official Firebase Remote Config SDK and Google Play Billing v7 library when release packaging commences.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-11-26 — UniGov 2.0 Audit & Law-000 @Suppress Remediation
+
+### 🚀 Major Achievements:
+- Activated UniForge / UniGov 2.0 governance on `UniCalculator V2` (`ANDROID_COMPOSE`, 45 source files, 22 UI screens, 0 Clean Architecture layer leaks, 0 48dp touch target violations).
+- Remediated all 9 `LAW-000-SUPPRESS` (`@Suppress("DEPRECATION")`) violations in `core/designsystem/src/main/java/com/unicalculator/core/designsystem/component/NeumorphicComponents.kt`:
+  * Replaced deprecated `Context.VIBRATOR_SERVICE` lookup with `ContextCompat.getSystemService(context, Vibrator::class.java)`.
+  * Removed unreachable `< Build.VERSION_CODES.O` branches (`minSdk = 26`).
+  * Extracted shared `triggerVibration(effect: VibrationEffect)` helper in `NeumorphicHapticEngine`, eliminating duplicate vibration blocks across `playKeyClick`, `playOperatorTick`, and `playSkateDetent`.
+
+### 🧪 Verification:
+- `unigov vision-eval .`: **0 Critical Blockers, 0 High Warnings** across 45 audited files.
+- `./gradlew :core:designsystem:compileDebugKotlin testDebugUnitTest`: **BUILD SUCCESSFUL in 3m 14s** (175 actionable tasks).
+- `TODO/FIXME/XXX` grep across `app/`, `core/`, `feature/`: **0 hits**.
+
+### 📌 Current State:
+- `UniCalculator V2` is 100% compliant with Law-000 Zero-Shortcut, 48dp touch bounds, and Clean Architecture boundaries.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-11-26 — Cash Tally "Tally For & Expected Target Amount" Upgrade
+
+### 🚀 Major Achievements:
+- Added **Tally Purpose (`tallyTitle`)** and **Expected Target Amount (`expectedAmount: BigDecimal?`)** to `CashTallyState` (`core/model/.../DomainModels.kt`).
+- Upgraded `CashTallyViewModel` (`feature/cash-tally/.../CashTallyViewModel.kt`):
+  * Added `TallyMatchStatus` (`NONE`, `MATCHED`, `SHORTAGE`, `EXCESS`), `updateTallyTitle`, `updateExpectedAmountInput` (with decimal sanitizer), and live `BigDecimal` variance computation.
+  * Updated `resetAll()` and `generateWhatsAppSlipText()` to include Tally Purpose, Expected Amount, and Match/Shortage/Excess status.
+- Upgraded `CashTallyScreen.kt`:
+  * Added compact `TallyTargetCard` with 1-tap purpose chips (`Counter Closing`, `Bank Deposit`, `Supplier Payment`, `Party Cash`), custom purpose input, and `Target ₹` input.
+  * Added live Match/Shortage/Excess badge inside the pinned Grand Total Card and updated History `Save` entries with target metadata.
+- Added `CashTallyViewModelTest.kt` covering `MATCHED`, `SHORTAGE`, `EXCESS`, slip text, and `resetAll()`.
+
+### 🧪 Verification:
+- `./gradlew :feature:cash-tally:testDebugUnitTest :app:compileDebugKotlin testDebugUnitTest`: **BUILD SUCCESSFUL** (0 warnings in CashTallyViewModel).
+- `unigov vision-eval .`: **0 Critical Blockers, 0 High Warnings**.
+
+### 📌 Current State:
+- Cash Tally now supports full target-amount reconciliation & purpose labeling while keeping normal quick counting effortless.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-11-26 — Zero-Hardcoded First-Launch Store Profile Setup
+
+### 🚀 Major Achievements:
+- Eliminated all hardcoded store/cashier fallback strings (`"UniAi Retail Store"`, `"My Store"`, `"Counter Master"`) from `UniCalculatorPreferences.kt`, `DomainModels.kt`, and `CashTallyViewModel.kt`.
+- Added `isProfileSetupDone` (`KEY_PROFILE_SETUP_DONE`), `completeStoreProfileSetup(firmName, cashierName)`, and `skipStoreProfileSetup()` to `UniCalculatorPreferences.kt`.
+- Built `StoreProfileSetupDialog.kt` and wired it into `MainActivity.kt` after `UniSplashScreen` so every new user is prompted once to enter their own Store / Firm Name and Owner / Cashier Name (with optional Skip).
+- Updated `CashTallyViewModel.generateWhatsAppSlipText()` so store header and cashier lines render dynamically from saved user profile without hardcoded defaults.
+
+### 🧪 Verification:
+- `unigov vision-eval .`: **0 Critical Blockers, 0 High Warnings** (`47` files audited).
+- `./gradlew testDebugUnitTest :app:assembleDebug`: **BUILD SUCCESSFUL in 38s** (242 actionable tasks).
+- Installed and verified live on Realme RMX3998 (`XGQ8JFZXEITGJ7IB`) after `pm clear`.
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-11-26 — Editorial Cash Tally Voucher Slip (Preview + PNG Share + WhatsApp Text)
+
+### 🚀 Major Achievements:
+- Built `CashTallySlipSheet.kt` (`feature/cash-tally`) matching `UniCalculator V2`'s Warm Cream (`#E8E5DF` / `#FAF9F5`) & Deep Forest Green (`#15623A`) palette:
+  * Interactive modal voucher preview showing Store Name, Date/Time (`dd MMM yyyy • hh:mm a`), Cashier/Owner, Tally For, aligned Denomination Table (`DENOM | TYPE | QTY | AMOUNT`), Notes/Coins/Gaddi/Loose summary, Grand Total, Target/Expected Match stamp, and Amount in Words.
+  * Native Android `Canvas` PNG renderer (`renderCashTallyVoucherBitmap`) sharing crisp receipt images via `FileProvider` (`app/src/main/res/xml/file_paths.xml` + `AndroidManifest.xml`).
+- Upgraded `CashTallyViewModel.kt` (`buildSlipData()` & `generateWhatsAppSlipText()`):
+  * Eliminated `.toDouble()` US formatting; all amounts now use `IndianVedicFormatter.formatCurrency(...)` with Indian comma grouping.
+  * Added WhatsApp `*bold*` + monospace ```` ``` ```` table formatting and complete Notes/Coins/Gaddi/Loose counts.
+- Wired `Share` button in `CashTallyScreen.kt` to open `CashTallySlipSheet` with `Share Image`, `Text`, and `Copy` actions.
+
+### 🧪 Verification:
+- `unigov vision-eval .`: **0 Critical Blockers, 0 High Warnings** (`48` files audited).
+- `./gradlew testDebugUnitTest :app:assembleDebug`: **BUILD SUCCESSFUL in 17s** (242 actionable tasks).
+- Installed and launched on Realme RMX3998 (`XGQ8JFZXEITGJ7IB`).
+
+---
+*Signed by: Shoeb Ahmad*
+
+
+## 📅 Date: 2026-11-26 — WhatsApp Text Slip Line-Wrap & Backtick Fix
+
+### 🚀 Major Achievements:
+- Fixed WhatsApp mobile chat-bubble line wrapping and broken ` ``` ` code block rendering in `CashTallyViewModel.generateWhatsAppSlipText()`:
+  * Removed 35-49 char wide monospace table and ` ``` ` fence lines.
+  * Switched to compact WhatsApp-native bullet rows (`• ₹ 500 × 100 = *₹ 50,000.00*`) with `*bold*` and `_italic_` formatting that never wrap or misalign on narrow phone screens.
+
+### 🧪 Verification:
+- `./gradlew :feature:cash-tally:testDebugUnitTest :app:assembleDebug` + installed on Realme RMX3998 (`XGQ8JFZXEITGJ7IB`).
+
+---
+*Signed by: Shoeb Ahmad*

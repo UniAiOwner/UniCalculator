@@ -60,6 +60,7 @@ fun NeumorphicSubscriptionSheet(
     val context = LocalContext.current
     val prefs = remember { UniCalculatorPreferences.getInstance(context) }
     val subscriptionStatus by prefs.subscriptionStatus.collectAsState()
+    val subscriptionConfig by prefs.subscriptionConfig.collectAsState()
     var selectedPlan by remember { mutableStateOf(ProPlanType.ANNUAL) }
 
     ModalBottomSheet(
@@ -153,7 +154,7 @@ fun NeumorphicSubscriptionSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "🎁 30-Day Free Trial Active",
+                                    text = "🎁 ${status.totalTrialDays}-Day Free Trial Active",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (colors.isDark) Color(0xFF00FF9D) else RupeeEmeraldGreen
@@ -201,7 +202,7 @@ fun NeumorphicSubscriptionSheet(
                         }
                         is SubscriptionStatus.TrialExpired -> {
                             Text(
-                                text = "⚠️ 30-Day Free Trial Concluded",
+                                text = "⚠️ Free Trial Concluded",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFFF6B6B)
@@ -213,6 +214,32 @@ fun NeumorphicSubscriptionSheet(
                                 lineHeight = 16.sp
                             )
                         }
+                    }
+                }
+            }
+
+            // Remote Config Festival / Special Discount Banner (if active)
+            val discountBanner = subscriptionConfig.discountBanner
+            if (!discountBanner.isNullOrBlank()) {
+                NeumorphicPlate(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = NeumorphicShape.CONVEX,
+                    cornerRadius = 14.dp
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(if (colors.isDark) Color(0xFF332A15) else Color(0xFFFFF8E1))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "🎉 $discountBanner",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (colors.isDark) Color(0xFFFFD700) else Color(0xFFB8860B),
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
@@ -235,7 +262,7 @@ fun NeumorphicSubscriptionSheet(
                     )
 
                     FeatureRow("🧾 GST Pro Invoicing Engine", "Forward & Reverse 50/50 tax split with invoice copies")
-                    FeatureRow("💵 Cash Tally (रोकड़ खाता)", "Full RBI currency spectrum & 1-tap WhatsApp closing slips")
+                    FeatureRow("💵 Cash Tally (Rokad Khata)", "Full RBI currency spectrum & 1-tap WhatsApp closing slips")
                     FeatureRow("💼 16 Business & Vedic Converters", "Loan EMI, Margin/Markup, Tola/Ratti Gold & Bigha Land")
                     FeatureRow("📜 Smart Multi-Tab Audit Tape", "Unlimited persistent SQLite tape & statement exports")
                     FeatureRow("🛡️ 100% Offline-First & Private", "Zero ads, zero tracking, total financial privacy")
@@ -258,6 +285,7 @@ fun NeumorphicSubscriptionSheet(
                     val isSelected = selectedPlan == plan
                     PlanCard(
                         plan = plan,
+                        displayPrice = subscriptionConfig.getPriceForPlan(plan),
                         isSelected = isSelected,
                         onClick = { selectedPlan = plan }
                     )
@@ -266,11 +294,12 @@ fun NeumorphicSubscriptionSheet(
 
             // Primary Action Button
             val isTrialActive = subscriptionStatus is SubscriptionStatus.TrialActive
+            val selectedPlanPrice = subscriptionConfig.getPriceForPlan(selectedPlan)
             NeumorphicButton(
-                text = if (isTrialActive) "🚀 Continue Free Trial (${selectedPlan.title})" else "✨ Unlock ${selectedPlan.title} (${selectedPlan.price})",
+                text = if (isTrialActive) "🚀 Continue Free Trial (${selectedPlan.title})" else "✨ Unlock ${selectedPlan.title} ($selectedPlanPrice)",
                 onClick = {
                     if (isTrialActive) {
-                        Toast.makeText(context, "Enjoy your 1-Month 100% Free Full-Access Trial!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Enjoy your 100% Free Full-Access Trial!", Toast.LENGTH_SHORT).show()
                         onDismiss()
                     } else {
                         prefs.activateProPlan(selectedPlan)
@@ -361,6 +390,7 @@ private fun FeatureRow(
 @Composable
 private fun PlanCard(
     plan: ProPlanType,
+    displayPrice: String = plan.price,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
@@ -430,7 +460,7 @@ private fun PlanCard(
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = plan.price,
+                        text = displayPrice,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace,

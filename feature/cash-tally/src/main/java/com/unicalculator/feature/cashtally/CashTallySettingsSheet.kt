@@ -69,6 +69,7 @@ fun CashTallySettingsSheet(
     val firmName by prefs.firmName.collectAsState()
     val cashierName by prefs.cashierName.collectAsState()
     val autoCopySlip by prefs.autoCopySlip.collectAsState()
+    val enableBundleMode by prefs.enableBundleMode.collectAsState()
     val wordsLanguage by prefs.wordsLanguage.collectAsState()
 
     var tempFirm by remember { mutableStateOf(firmName) }
@@ -376,8 +377,40 @@ fun CashTallySettingsSheet(
                 }
             }
 
+            // 3.5. Cash Bundle & Gaddi Mode (+100 Pcs)
+            NeumorphicPlate(
+                modifier = Modifier.fillMaxWidth(),
+                shape = NeumorphicShape.CONVEX,
+                cornerRadius = 16.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Gaddi / Bundle Mode (+100 Pcs)",
+                            style = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.textPrimary)
+                        )
+                        Text(
+                            text = "Show 100-note packet & 10-note quick add options",
+                            style = TextStyle(fontFamily = FontFamily.Default, fontSize = 12.sp, color = colors.textSecondary)
+                        )
+                    }
+                    NeumorphicSlideSwitch(
+                        leftLabel = "Off",
+                        rightLabel = "On",
+                        isRightSelected = enableBundleMode,
+                        onToggle = { prefs.setEnableBundleMode(it) },
+                        modifier = Modifier.width(100.dp)
+                    )
+                }
+            }
+
             // 4. About UniCalculator
             var showAboutSheet by remember { androidx.compose.runtime.mutableStateOf(false) }
+            var showFounderDesk by remember { androidx.compose.runtime.mutableStateOf(false) }
             NeumorphicButton(
                 text = "ℹ️ About UniCalculator",
                 onClick = { showAboutSheet = true },
@@ -388,7 +421,17 @@ fun CashTallySettingsSheet(
 
             if (showAboutSheet) {
                 com.unicalculator.core.designsystem.component.AboutUniCalculatorSheet(
-                    onDismiss = { showAboutSheet = false }
+                    onDismiss = { showAboutSheet = false },
+                    onOpenFounderDesk = {
+                        showAboutSheet = false
+                        showFounderDesk = true
+                    }
+                )
+            }
+
+            if (showFounderDesk) {
+                com.unicalculator.core.designsystem.component.FounderControlSheet(
+                    onDismiss = { showFounderDesk = false }
                 )
             }
 

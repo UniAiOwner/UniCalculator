@@ -330,6 +330,7 @@ fun GSTProSettingsSheet(
 
             // 4. About UniCalculator
             var showAboutSheet by remember { androidx.compose.runtime.mutableStateOf(false) }
+            var showFounderDesk by remember { androidx.compose.runtime.mutableStateOf(false) }
             NeumorphicButton(
                 text = "ℹ️ About UniCalculator",
                 onClick = { showAboutSheet = true },
@@ -339,7 +340,19 @@ fun GSTProSettingsSheet(
             )
 
             if (showAboutSheet) {
-                AboutUniCalculatorSheet(onDismiss = { showAboutSheet = false })
+                AboutUniCalculatorSheet(
+                    onDismiss = { showAboutSheet = false },
+                    onOpenFounderDesk = {
+                        showAboutSheet = false
+                        showFounderDesk = true
+                    }
+                )
+            }
+
+            if (showFounderDesk) {
+                com.unicalculator.core.designsystem.component.FounderControlSheet(
+                    onDismiss = { showFounderDesk = false }
+                )
             }
 
             // 5. Clear GST History Only

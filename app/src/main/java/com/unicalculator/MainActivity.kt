@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.unicalculator.core.common.prefs.UniCalculatorPreferences
@@ -24,11 +25,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val isRecreated = savedInstanceState != null
+
         setContent {
             val prefs = remember { UniCalculatorPreferences.getInstance(applicationContext) }
             val isDarkTheme by prefs.isDarkMode.collectAsState()
             val keepScreenAwake by prefs.keepScreenAwake.collectAsState()
-            var showSplash by remember { mutableStateOf(true) }
+            val isProfileSetupDone by prefs.isProfileSetupDone.collectAsState()
+            val savedFirmName by prefs.firmName.collectAsState()
+            val savedCashierName by prefs.cashierName.collectAsState()
+            var showSplash by rememberSaveable { mutableStateOf(!isRecreated) }
 
             LaunchedEffect(keepScreenAwake) {
                 if (keepScreenAwake) {
@@ -54,6 +60,18 @@ class MainActivity : ComponentActivity() {
                             isDarkTheme = isDarkTheme,
                             onToggleTheme = { prefs.setIsDarkMode(!isDarkTheme) }
                         )
+                        if (!isProfileSetupDone) {
+                            StoreProfileSetupDialog(
+                                initialFirmName = savedFirmName,
+                                initialCashierName = savedCashierName,
+                                onSaveProfile = { firm, cashier ->
+                                    prefs.completeStoreProfileSetup(firm, cashier)
+                                },
+                                onSkip = {
+                                    prefs.skipStoreProfileSetup()
+                                }
+                            )
+                        }
                     }
                 }
             }

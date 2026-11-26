@@ -2,7 +2,9 @@ package com.unicalculator.core.common.prefs
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.unicalculator.core.model.ProFeature
 import com.unicalculator.core.model.ProPlanType
+import com.unicalculator.core.model.SubscriptionConfig
 import com.unicalculator.core.model.SubscriptionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,8 +28,23 @@ enum class HapticIntensity {
 class UniCalculatorPreferences private constructor(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    // --- Dynamic Remote Subscription Configuration ---
+    private val _subscriptionConfig = MutableStateFlow(
+        SubscriptionConfig(
+            trialDurationDays = prefs.getInt(KEY_TRIAL_DURATION_DAYS, 30),
+            monthlyPrice = prefs.getString(KEY_MONTHLY_PRICE, "₹29") ?: "₹29",
+            annualPrice = prefs.getString(KEY_ANNUAL_PRICE, "₹199") ?: "₹199",
+            lifetimePrice = prefs.getString(KEY_LIFETIME_PRICE, "₹499") ?: "₹499",
+            discountBanner = prefs.getString(KEY_DISCOUNT_BANNER, null),
+            isGstProGated = prefs.getBoolean(KEY_GATE_GST_PRO, true),
+            isCashTallyGated = prefs.getBoolean(KEY_GATE_CASH_TALLY, true),
+            isToolsGated = prefs.getBoolean(KEY_GATE_TOOLS, true)
+        )
+    )
+    val subscriptionConfig: StateFlow<SubscriptionConfig> = _subscriptionConfig.asStateFlow()
+
     // --- Trial & Pro Subscription State ---
-    private val _firstLaunchTimestamp: Long
+    private var _firstLaunchTimestamp: Long
     private var _lastKnownTimestamp: Long
     private val _subscriptionStatus = MutableStateFlow<SubscriptionStatus>(SubscriptionStatus.TrialExpired("Calculating..."))
     val subscriptionStatus: StateFlow<SubscriptionStatus> = _subscriptionStatus.asStateFlow()
@@ -64,6 +81,16 @@ class UniCalculatorPreferences private constructor(context: Context) {
         evaluateSubscriptionStatus()
     }
 
+    fun isFeatureUnlocked(feature: ProFeature): Boolean {
+        if (_isProOrTrialActive.value) return true
+        val config = _subscriptionConfig.value
+        return when (feature) {
+            ProFeature.GST_PRO -> !config.isGstProGated
+            ProFeature.CASH_TALLY -> !config.isCashTallyGated
+            ProFeature.BUSINESS_TOOLS -> !config.isToolsGated
+        }
+    }
+
     private fun evaluateSubscriptionStatus() {
         val isProUser = prefs.getBoolean(KEY_IS_PRO_USER, false)
         val planTypeName = prefs.getString(KEY_PRO_PLAN_TYPE, null)
@@ -85,16 +112,18 @@ class UniCalculatorPreferences private constructor(context: Context) {
             }
         }
 
-        // Evaluate 30-day Free Trial
-        val trialExpiryTimestamp = _firstLaunchTimestamp + TRIAL_DURATION_MILLIS
+        // Evaluate Dynamic Config Free Trial
+        val trialDaysConfig = _subscriptionConfig.value.trialDurationDays
+        val trialDurationMillis = trialDaysConfig * 24L * 60L * 60L * 1000L
+        val trialExpiryTimestamp = _firstLaunchTimestamp + trialDurationMillis
         val effectiveCurrentTime = maxOf(System.currentTimeMillis(), _lastKnownTimestamp)
         val millisLeft = trialExpiryTimestamp - effectiveCurrentTime
 
         if (millisLeft > 0) {
-            val days = ((millisLeft / (24 * 60 * 60 * 1000L)) + 1).toInt().coerceIn(1, 30)
+            val days = ((millisLeft / (24 * 60 * 60 * 1000L)) + 1).toInt().coerceIn(1, trialDaysConfig)
             val expiryDate = dateFormat.format(Date(trialExpiryTimestamp))
             _trialDaysRemaining.value = days
-            _subscriptionStatus.value = SubscriptionStatus.TrialActive(days, expiryDate)
+            _subscriptionStatus.value = SubscriptionStatus.TrialActive(days, expiryDate, trialDaysConfig)
             _isProOrTrialActive.value = true
         } else {
             val expiredDate = dateFormat.format(Date(trialExpiryTimestamp))
@@ -126,6 +155,83 @@ class UniCalculatorPreferences private constructor(context: Context) {
         } else {
             onResult(false, "No active subscription found on this device.")
         }
+    }
+
+    fun updateSubscriptionConfig(config: SubscriptionConfig) {
+        prefs.edit()
+            .putInt(KEY_TRIAL_DURATION_DAYS, config.trialDurationDays)
+            .putString(KEY_MONTHLY_PRICE, config.monthlyPrice)
+            .putString(KEY_ANNUAL_PRICE, config.annualPrice)
+            .putString(KEY_LIFETIME_PRICE, config.lifetimePrice)
+            .putString(KEY_DISCOUNT_BANNER, config.discountBanner)
+            .putBoolean(KEY_GATE_GST_PRO, config.isGstProGated)
+            .putBoolean(KEY_GATE_CASH_TALLY, config.isCashTallyGated)
+            .putBoolean(KEY_GATE_TOOLS, config.isToolsGated)
+            .apply()
+        _subscriptionConfig.value = config
+        evaluateSubscriptionStatus()
+    }
+
+    // --- Founder Simulation & Remote Control Methods ---
+    fun simulateTrialActive(daysRemaining: Int, totalTrialDays: Int = 30) {
+        val now = System.currentTimeMillis()
+        val totalMillis = totalTrialDays * 24L * 60L * 60L * 1000L
+        val remainingMillis = daysRemaining * 24L * 60L * 60L * 1000L
+        _firstLaunchTimestamp = now - (totalMillis - remainingMillis)
+        _lastKnownTimestamp = now
+        prefs.edit()
+            .putBoolean(KEY_IS_PRO_USER, false)
+            .remove(KEY_PRO_PLAN_TYPE)
+            .remove(KEY_PRO_EXPIRY_TIMESTAMP)
+            .putLong(KEY_FIRST_LAUNCH_TIMESTAMP, _firstLaunchTimestamp)
+            .putLong(KEY_LAST_KNOWN_TIMESTAMP, _lastKnownTimestamp)
+            .putInt(KEY_TRIAL_DURATION_DAYS, totalTrialDays)
+            .apply()
+        _subscriptionConfig.value = _subscriptionConfig.value.copy(trialDurationDays = totalTrialDays)
+        evaluateSubscriptionStatus()
+    }
+
+    fun simulateTrialExpired() {
+        val now = System.currentTimeMillis()
+        val totalMillis = _subscriptionConfig.value.trialDurationDays * 24L * 60L * 60L * 1000L
+        _firstLaunchTimestamp = now - totalMillis - (24L * 60L * 60L * 1000L) // 1 day past trial
+        _lastKnownTimestamp = now
+        prefs.edit()
+            .putBoolean(KEY_IS_PRO_USER, false)
+            .remove(KEY_PRO_PLAN_TYPE)
+            .remove(KEY_PRO_EXPIRY_TIMESTAMP)
+            .putLong(KEY_FIRST_LAUNCH_TIMESTAMP, _firstLaunchTimestamp)
+            .putLong(KEY_LAST_KNOWN_TIMESTAMP, _lastKnownTimestamp)
+            .apply()
+        evaluateSubscriptionStatus()
+    }
+
+    fun simulateLifetimePro() {
+        activateProPlan(ProPlanType.LIFETIME)
+    }
+
+    fun resetSubscriptionToFactoryDefaults() {
+        val now = System.currentTimeMillis()
+        _firstLaunchTimestamp = now
+        _lastKnownTimestamp = now
+        val defaultConfig = SubscriptionConfig()
+        prefs.edit()
+            .remove(KEY_IS_PRO_USER)
+            .remove(KEY_PRO_PLAN_TYPE)
+            .remove(KEY_PRO_EXPIRY_TIMESTAMP)
+            .putLong(KEY_FIRST_LAUNCH_TIMESTAMP, now)
+            .putLong(KEY_LAST_KNOWN_TIMESTAMP, now)
+            .putInt(KEY_TRIAL_DURATION_DAYS, defaultConfig.trialDurationDays)
+            .putString(KEY_MONTHLY_PRICE, defaultConfig.monthlyPrice)
+            .putString(KEY_ANNUAL_PRICE, defaultConfig.annualPrice)
+            .putString(KEY_LIFETIME_PRICE, defaultConfig.lifetimePrice)
+            .remove(KEY_DISCOUNT_BANNER)
+            .putBoolean(KEY_GATE_GST_PRO, defaultConfig.isGstProGated)
+            .putBoolean(KEY_GATE_CASH_TALLY, defaultConfig.isCashTallyGated)
+            .putBoolean(KEY_GATE_TOOLS, defaultConfig.isToolsGated)
+            .apply()
+        _subscriptionConfig.value = defaultConfig
+        evaluateSubscriptionStatus()
     }
 
     // --- Standard Settings State ---
@@ -181,14 +287,20 @@ class UniCalculatorPreferences private constructor(context: Context) {
     private val _show1Note = MutableStateFlow(prefs.getBoolean(KEY_SHOW_1_NOTE, true))
     val show1Note: StateFlow<Boolean> = _show1Note.asStateFlow()
 
-    private val _firmName = MutableStateFlow(prefs.getString(KEY_FIRM_NAME, "UniAi Retail Store") ?: "UniAi Retail Store")
+    private val _firmName = MutableStateFlow(prefs.getString(KEY_FIRM_NAME, "") ?: "")
     val firmName: StateFlow<String> = _firmName.asStateFlow()
 
     private val _cashierName = MutableStateFlow(prefs.getString(KEY_CASHIER_NAME, "") ?: "")
     val cashierName: StateFlow<String> = _cashierName.asStateFlow()
 
+    private val _isProfileSetupDone = MutableStateFlow(prefs.getBoolean(KEY_PROFILE_SETUP_DONE, false))
+    val isProfileSetupDone: StateFlow<Boolean> = _isProfileSetupDone.asStateFlow()
+
     private val _autoCopySlip = MutableStateFlow(prefs.getBoolean(KEY_AUTO_COPY_SLIP, true))
     val autoCopySlip: StateFlow<Boolean> = _autoCopySlip.asStateFlow()
+
+    private val _enableBundleMode = MutableStateFlow(prefs.getBoolean(KEY_ENABLE_BUNDLE_MODE, true))
+    val enableBundleMode: StateFlow<Boolean> = _enableBundleMode.asStateFlow()
 
     // --- Tools & Converters Settings State ---
     private val _autoSaveToolsHistory = MutableStateFlow(prefs.getBoolean(KEY_AUTO_SAVE_TOOLS, true))
@@ -273,9 +385,32 @@ class UniCalculatorPreferences private constructor(context: Context) {
         _cashierName.value = name
     }
 
+    fun completeStoreProfileSetup(firmName: String, cashierName: String) {
+        val cleanFirm = firmName.trim()
+        val cleanCashier = cashierName.trim()
+        prefs.edit()
+            .putString(KEY_FIRM_NAME, cleanFirm)
+            .putString(KEY_CASHIER_NAME, cleanCashier)
+            .putBoolean(KEY_PROFILE_SETUP_DONE, true)
+            .apply()
+        _firmName.value = cleanFirm
+        _cashierName.value = cleanCashier
+        _isProfileSetupDone.value = true
+    }
+
+    fun skipStoreProfileSetup() {
+        prefs.edit().putBoolean(KEY_PROFILE_SETUP_DONE, true).apply()
+        _isProfileSetupDone.value = true
+    }
+
     fun setAutoCopySlip(autoCopy: Boolean) {
         prefs.edit().putBoolean(KEY_AUTO_COPY_SLIP, autoCopy).apply()
         _autoCopySlip.value = autoCopy
+    }
+
+    fun setEnableBundleMode(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_ENABLE_BUNDLE_MODE, enabled).apply()
+        _enableBundleMode.value = enabled
     }
 
     fun setAutoSaveToolsHistory(autoSave: Boolean) {
@@ -300,7 +435,15 @@ class UniCalculatorPreferences private constructor(context: Context) {
         private const val KEY_IS_PRO_USER = "is_pro_user"
         private const val KEY_PRO_PLAN_TYPE = "pro_plan_type"
         private const val KEY_PRO_EXPIRY_TIMESTAMP = "pro_expiry_timestamp"
-        private const val TRIAL_DURATION_MILLIS = 30L * 24L * 60L * 60L * 1000L // 30 Days
+
+        private const val KEY_TRIAL_DURATION_DAYS = "trial_duration_days"
+        private const val KEY_MONTHLY_PRICE = "monthly_price"
+        private const val KEY_ANNUAL_PRICE = "annual_price"
+        private const val KEY_LIFETIME_PRICE = "lifetime_price"
+        private const val KEY_DISCOUNT_BANNER = "discount_banner"
+        private const val KEY_GATE_GST_PRO = "gate_gst_pro"
+        private const val KEY_GATE_CASH_TALLY = "gate_cash_tally"
+        private const val KEY_GATE_TOOLS = "gate_tools"
 
         private const val KEY_IS_DARK_MODE = "is_dark_mode"
         private const val KEY_DECIMAL_PRECISION = "decimal_precision"
@@ -318,7 +461,9 @@ class UniCalculatorPreferences private constructor(context: Context) {
         private const val KEY_SHOW_1_NOTE = "show_1_note"
         private const val KEY_FIRM_NAME = "firm_name"
         private const val KEY_CASHIER_NAME = "cashier_name"
+        private const val KEY_PROFILE_SETUP_DONE = "profile_setup_done"
         private const val KEY_AUTO_COPY_SLIP = "auto_copy_slip"
+        private const val KEY_ENABLE_BUNDLE_MODE = "enable_bundle_mode"
         private const val KEY_AUTO_SAVE_TOOLS = "auto_save_tools"
         private const val KEY_DEFAULT_CURRENCY = "default_currency"
 

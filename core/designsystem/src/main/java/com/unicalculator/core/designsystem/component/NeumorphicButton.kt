@@ -3,10 +3,12 @@ package com.unicalculator.core.designsystem.component
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +27,7 @@ import com.unicalculator.core.designsystem.modifier.NeumorphicShape
 import com.unicalculator.core.designsystem.modifier.neumorphic
 import com.unicalculator.core.designsystem.theme.LocalNeumorphicColors
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun NeumorphicButton(
     text: String,
@@ -36,7 +39,9 @@ fun NeumorphicButton(
     isAccent: Boolean = false,
     accentColor: Color? = null,
     isSolidAccent: Boolean = false,
-    backgroundColor: Color? = null
+    backgroundColor: Color? = null,
+    contentPadding: Dp = 6.dp,
+    onLongClick: (() -> Unit)? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -66,6 +71,7 @@ fun NeumorphicButton(
 
     Box(
         modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -79,12 +85,23 @@ fun NeumorphicButton(
                 backgroundColor = resolvedBgColor,
                 neonGlowColor = if (isPressed) (if (isSolidAccent) Color.White.copy(alpha = 0.7f) else activeNeonColor) else null
             )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick,
+                        onLongClick = onLongClick
+                    )
+                } else {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onClick
+                    )
+                }
             )
-            .padding(12.dp),
+            .padding(horizontal = 8.dp, vertical = contentPadding),
         contentAlignment = Alignment.Center
     ) {
         Text(
